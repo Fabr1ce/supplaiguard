@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "supplaiguard-scan-before-commit",
+      "description": "Before a Kiro agent runs `git commit`, scan the staged files with SupplAIGuard and block the commit on findings or an incomplete scan.",
+      "trigger": "PreToolUse",
+      "matcher": "^(execute_bash|shell)$",
+      "timeout": 120,
+      "action": {
+        "type": "command",
+        "command": "bash ~/.kiro/supplaiguard/hooks/kiro-commit-gate.sh"
+      }
+    }
+  ]
+}

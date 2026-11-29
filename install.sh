@@ -8,6 +8,11 @@
 # injected into unrelated chats).
 #
 # Usage:  ./install.sh [--dry-run] | ./install.sh --uninstall
+#         ./install.sh --git-hook[=DIR] [--full-scan]   also add the pre-commit hook to a repository (default: current directory)
+#
+# The git hook is OFF unless you pass --git-hook. It scans the staged files with the deterministic scanner and blocks the
+# commit on findings. --full-scan also turns on `supplaiguard.full` in that repository, so a passing commit then runs
+# `kiro-cli chat --agent supplaiguard-coordinator "Run a full SupplAIGuard scan."` (uses Kiro credits).
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -16,12 +21,17 @@ AGENTS_DST="$KIRO_HOME/agents"
 SG_DST="$KIRO_HOME/supplaiguard"
 DRY=0
 UNINSTALL=0
+GIT_HOOK=""
+FULL_SCAN=0
 
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY=1 ;;
     --uninstall) UNINSTALL=1 ;;
-    -h|--help) sed -n '2,11p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    --git-hook) GIT_HOOK="$PWD" ;;
+    --git-hook=*) GIT_HOOK="${arg#--git-hook=}" ;;
+    --full-scan) FULL_SCAN=1 ;;
+    -h|--help) sed -n '2,16p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) echo "Unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -58,6 +68,12 @@ for m in sg_scan.py sg_guard.py github_fetch.py; do
   run cp -f "$SRC/scanner/$m" "$SG_DST/scanner/$m"
 done
 
+# Git and Kiro commit hooks (the hook is only installed into a repository when --git-hook is given)
+run mkdir -p "$SG_DST/hooks"
+for h in pre-commit kiro-commit-gate.sh install-git-hook.sh; do
+  run cp -f "$SRC/hooks/$h" "$SG_DST/hooks/$h"
+done
+
 # Agent prompts (referenced relatively as ./prompts/*.md)
 run cp -f "$SRC"/.kiro/agents/prompts/*.md "$AGENTS_DST/prompts/"
 
@@ -83,3 +99,15 @@ Run from ANY repository:
   cd /path/to/repo
   kiro-cli chat --agent supplaiguard-coordinator "Run a full SupplAIGuard scan."
 EOF
+
+if [ -n "$GIT_HOOK" ]; then
+  if [ "$DRY" -eq 1 ]; then
+    echo "[dry-run] install the pre-commit hook into $GIT_HOOK (full scan: $FULL_SCAN)"
+  else
+    (cd "$GIT_HOOK" && bash "$SRC/hooks/install-git-hook.sh")
+    if [ "$FULL_SCAN" -eq 1 ]; then
+      git -C "$GIT_HOOK" config supplaiguard.full true
+      echo "Full scan on commit: ON (git config supplaiguard.full true; turn off with: git config supplaiguard.full false)"
+    fi
+  fi
+fi

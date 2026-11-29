@@ -13,6 +13,7 @@
 #                         then scanner/sg_scan.py inside this repository.
 #   SUPPLAIGUARD_FAIL_ON  low | medium | high | critical. Default: high.
 #   SUPPLAIGUARD_SCAN_ALL=1  (or `git config supplaiguard.scanAll true`) scan on any staged change.
+#   SUPPLAIGUARD_FULL=1   (or `git config supplaiguard.full true`) also run the full Kiro workflow after a passing scan. Off by default.
 #   SKIP_SUPPLAIGUARD=1   skip this run (`git commit --no-verify` skips every hook).
 set -uo pipefail
 
@@ -64,4 +65,23 @@ case "$code" in
   1) echo "SupplAIGuard: findings at or above '$fail_on'. Commit blocked. Fix them, suppress a reviewed false positive, or skip once with SKIP_SUPPLAIGUARD=1." >&2 ;;
   *) echo "SupplAIGuard: the scan did not finish (exit $code). Commit blocked: an incomplete scan is not a clean scan." >&2 ;;
 esac
+
+# Full mode (off by default): after a passing deterministic scan, run the whole SupplAIGuard workflow through Kiro.
+#   git config supplaiguard.full true      (or SUPPLAIGUARD_FULL=1)
+# The deterministic result above is what blocks a commit. The agent run is advisory: it prints its analysis (attack paths,
+# triage) and never edits files here, because --no-interactive denies every tool that needs approval. It uses Kiro credits.
+full="${SUPPLAIGUARD_FULL:-}"
+[ "$(git config --bool supplaiguard.full 2>/dev/null)" = "true" ] && full=1
+if [ "$code" -eq 0 ] && [ "$full" = "1" ]; then
+  if ! command -v kiro-cli >/dev/null 2>&1; then
+    echo "SupplAIGuard: full mode is on but kiro-cli was not found; only the deterministic scan ran." >&2
+  else
+    echo "SupplAIGuard: running the full SupplAIGuard scan with Kiro (uses credits; Ctrl-C skips it)..."
+    t="${SUPPLAIGUARD_FULL_TIMEOUT:-300}"
+    run_full() { kiro-cli chat --agent supplaiguard-coordinator --no-interactive "Run a full SupplAIGuard scan."; }
+    if command -v timeout >/dev/null 2>&1; then timeout "$t" bash -c "$(declare -f run_full); run_full"; else run_full; fi
+    fc=$?
+    [ "$fc" -ne 0 ] && echo "SupplAIGuard: the full scan did not finish (exit $fc). The deterministic scan passed, so the commit goes ahead." >&2
+  fi
+fi
 exit "$code"

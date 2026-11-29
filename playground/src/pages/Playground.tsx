@@ -84,7 +84,7 @@ export default function Playground() {
         <p className="text-sm text-green">SupplAIGuard Security Playground</p>
         <p className="mt-1 text-lg font-medium text-ink">Autonomous security for AI-native applications</p>
         <motion.h1 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto mt-2 max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
-          Watch AI <span className="shimmer">find it</span> and <span className="shimmer">fix it</span>
+          Watch <span className="shimmer">Kiro</span> find vulnerabilities and <span className="shimmer">fix them</span>
         </motion.h1>
         <p className="mx-auto mt-4 max-w-2xl text-mute">
           SupplAIGuard scans AI apps for vulnerable dependencies and insecure MCP, agent and skill settings, has a Kiro agent

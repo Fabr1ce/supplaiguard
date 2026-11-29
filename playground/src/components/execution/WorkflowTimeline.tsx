@@ -22,7 +22,25 @@ const state = (status: string, conclusion: string | null): State => {
   return "failed";
 };
 
+const FIX_JOB = /^Propose Fix/;
+const FIX_STAGE = { label: "Remediate and re-check: Kiro proposes a fix", detail: "The Remediation agent edits a copy, the gate allows only manifests and agent or MCP config, the scanner re-checks it, and a draft pull request opens." };
+const skippedJob = (j: Job) => j.status === "completed" && j.conclusion === "skipped";
+
+/** True when this run has a remediation job that was not skipped. */
+export const hasFixJob = (jobs: Job[]) => jobs.some((j) => FIX_JOB.test(j.name) && !skippedJob(j));
+
 export function buildStages(jobs: Job[]): Stage[] {
+  const main = buildMainStages(jobs);
+  const fix = jobs.filter((j) => FIX_JOB.test(j.name) && !skippedJob(j));
+  if (!fix.length) return main;
+  const states = fix.map((j) => state(j.status, j.conclusion));
+  const s: State = states.includes("failed") ? "failed" : states.includes("active") ? "active" : states.every((x) => x === "done") ? "done" : "pending";
+  const stage = { key: FIX_STAGE.label, label: FIX_STAGE.label, detail: FIX_STAGE.detail, state: s };
+  const at = main.findIndex((m) => m.label === "Save results");
+  return at < 0 ? [...main, stage] : [...main.slice(0, at + 1), stage, ...main.slice(at + 1)];
+}
+
+function buildMainStages(jobs: Job[]): Stage[] {
   return STEPS.map((spec) => {
     const base = { key: spec.label, label: spec.label, detail: spec.detail };
     const job = jobs.find((j) => spec.job.test(j.name));
@@ -57,13 +75,13 @@ export default function WorkflowTimeline({ jobs, started }: { jobs: Job[]; start
           </div>
         </li>
       ))}
-      <li className="flex gap-3 rounded-lg border border-dashed border-line p-2">
+      {!hasFixJob(jobs) && <li className="flex gap-3 rounded-lg border border-dashed border-line p-2">
         <MinusCircle className="mt-0.5 h-5 w-5 text-mute" aria-hidden />
         <div>
           <p className="text-sm font-medium">Remediate and Verify <span className="ml-1 text-xs font-normal text-mute">Not part of this workflow</span></p>
           <p className="text-xs text-mute">This run is a scan and read-only triage. It does not change code or re-scan a fix.</p>
         </div>
-      </li>
+      </li>}
     </ol>
   );
 }
