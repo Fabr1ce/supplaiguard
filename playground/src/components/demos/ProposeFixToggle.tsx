@@ -12,7 +12,7 @@ export default function ProposeFixToggle({ checked, onChange, disabled, scope = 
         <span>
           <span className="font-medium">Also let the agent propose a fix</span>
           <span id="pf-help" className="mt-1 block text-mute">
-            Off by default. If you turn it on, the Remediation agent edits a copy of the demo and the workflow opens a <strong>draft</strong> pull request.
+            On by default while the service allows it; untick it to scan only. When it is on, the Remediation agent edits a copy of the demo and the workflow opens a <strong>draft</strong> pull request.
             It only proposes: a fixed allow-list (dependency manifests and agent or MCP config) decides what may change, the scanner re-checks the result,
             and a person has to review the draft. Nothing is merged automatically. Limited to one per visitor per day.{SCOPE_TEXT[scope]}
           </span>

@@ -11,7 +11,9 @@ The Playground says so on every screen: a finished run is never shown as a remed
 stages of the full SupplAIGuard loop need a developer's approval and are not started from this page, **unless the optional
 remediation flag below is on**.
 
-## Remediation flag (`PROPOSE_FIX_ENABLED`, off by default)
+## Remediation flag (`PROPOSE_FIX_ENABLED`)
+
+The Worker variable is the master switch: only the exact string `"true"` turns it on, and anything else turns it off. When the Worker allows it, the Playground's remediation checkbox starts **ticked** (visitors can untick it, and it is never remembered). To switch remediation off for everyone, set the variable to `"false"` in the Cloudflare dashboard (no deploy needed) or in `wrangler.toml` and redeploy. A visitor who has used their one remediation launch of the day gets a message, and the checkbox unticks itself so the next launch scans only.
 
 Lets a visitor ask the Remediation agent to propose a fix. The result is a **draft pull request** for a person to review.
 Nothing merges automatically, and the Playground never claims a fix is verified.
@@ -177,7 +179,7 @@ sees the report but not the source.
 
 **Turn it off.** Set `PRIVATE_DEMO_REPO` to `""` and redeploy (or in the dashboard). The card shows "Not connected yet".
 
-### Remediation For The Private Demo (`PRIVATE_DEMO_FIX_ENABLED`, off by default)
+### Remediation For The Private Demo (`PRIVATE_DEMO_FIX_ENABLED`)
 
 **What it does.** With this flag on, the "propose a fix" toggle also applies to the private demo. The Worker then dispatches
 the private workflow with `propose_fixes: "true"` as well as `launch_id`. In the private repository that input runs a second

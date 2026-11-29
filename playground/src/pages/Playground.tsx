@@ -18,7 +18,7 @@ export default function Playground() {
   const [privateFixAvailable, setPrivateFixAvailable] = useState(false); // its own Worker switch
   const [scanUrlAvailable, setScanUrlAvailable] = useState(false); // off until /api/health says otherwise
   const [privateAvailable, setPrivateAvailable] = useState<boolean | null>(null); // null while /api/health loads
-  const [proposeFix, setProposeFix] = useState(false); // off by default, never remembered
+  const [proposeFix, setProposeFix] = useState(true); // on by default; only used when the Worker allows it (PROPOSE_FIX_ENABLED), never remembered
   const [intro, setIntro] = useState(!introSeen());
   const runs = useMemo(loadRuns, []);
   const active = activeRun();
@@ -55,6 +55,7 @@ export default function Playground() {
     } catch (e) {
       const err = e as ApiError;
       setError(err.retryAfter && err.status === 429 ? `${err.message} Try again in about ${Math.ceil(err.retryAfter / 60)} min.` : err.message);
+      if (err.code === "fix_rate_limited" || err.code === "fix_daily_cap") setProposeFix(false); // the next click scans without a fix
       setLaunching(null);
     }
   };
@@ -81,14 +82,14 @@ export default function Playground() {
       <section className="pt-6 text-center">
         <img src={`${import.meta.env.BASE_URL}banner.gif`} width={800} height={400} alt="SupplAIGuard: a stitched green and purple ghost-shield inside a five-step loop" className="mx-auto mb-6 h-auto w-full max-w-[760px] rounded-2xl" />
         <p className="text-sm text-green">SupplAIGuard Security Playground</p>
+        <p className="mt-1 text-lg font-medium text-ink">Autonomous security for AI-native applications</p>
         <motion.h1 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto mt-2 max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
           Watch AI <span className="shimmer">find it</span> and <span className="shimmer">fix it</span>
         </motion.h1>
         <p className="mx-auto mt-4 max-w-2xl text-mute">
-          Explore real security problems in AI-native apps. Launch a SupplAIGuard run, follow the deterministic scan and the
-          Kiro agent's read-only analysis, and read the findings. Turn on the fix option and the agent also proposes a fix as a
-          draft pull request for a person to review. Every number comes from the real scanner.
-        </p>
+          SupplAIGuard scans AI apps for vulnerable dependencies and insecure MCP, agent and skill settings, has a Kiro agent
+          explain how the findings connect, and can open a draft pull request with a fix for a person to review. Pick a demo
+          below to watch it work. Every number comes from the real scanner.</p>
       </section>
 
       {intro && (
@@ -122,7 +123,7 @@ export default function Playground() {
             { Icon: Radar, t: "1. Scan", d: "The deterministic scanner checks dependencies against OSV.dev and MCP configs and agent files against fixed rules. Same input, same result." },
             { Icon: Eye, t: "2. Analyze", d: "A Kiro agent, read-only and without shell access, connects findings across files and says what it could not determine." },
             { Icon: ShieldCheck, t: "3. Read the results", d: "You see the real findings. A run that finishes does not mean anything was fixed: by default this workflow changes no code." },
-            { Icon: GitPullRequestDraft, t: "4. Remediate", d: "Optional and off by default. The Remediation agent proposes the smallest fix on a copy of the demo, limited to manifests, agent and MCP config. A fixed check confirms nothing else changed, then a draft pull request opens. A person reviews it. Nothing merges automatically." },
+            { Icon: GitPullRequestDraft, t: "4. Remediate", d: "On by default when the service allows it, and you can untick it. The Remediation agent proposes the smallest fix on a copy of the demo, limited to manifests, agent and MCP config. A fixed check confirms nothing else changed, then a draft pull request opens. A person reviews it. Nothing merges automatically." },
             { Icon: RefreshCw, t: "5. Verify", d: "The changed copy is scanned again, and the draft pull request lists that re-check. Tests are not run, so a person still decides." },
             { Icon: GraduationCap, t: "6. Learn", d: "Opt-in only. After a person merges a fix, a sanitized report (rule ids, severities, counts, outcome; no source, secrets, paths or repository names) goes upstream as a pull request for a maintainer to review." },
           ].map(({ Icon, t, d }) => (
