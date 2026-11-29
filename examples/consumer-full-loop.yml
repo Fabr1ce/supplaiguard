@@ -1,0 +1,74 @@
+# OPTIONAL. Copy to  .github/workflows/supplaiguard.yml  to get the whole loop in one file:
+#
+#   local commit  -> pre-commit hook scans the staged files (hooks/pre-commit, see docs/operations.md)
+#   PR opened     -> scan of the PR            (job `check`)
+#   push to main  -> scan; if it finds issues, a draft fix PR is opened (jobs `check`, `fixes`)
+#   PR merged     -> scan before and after, then a sanitized "learn" PR upstream (job `report`)
+#
+# Setup
+#  1. Replace every <FULL_COMMIT_SHA> with the SAME reviewed 40-character commit SHA of Fabr1ce/supplaiguard that contains
+#     remediate.yml and report-fix.yml.
+#  2. Secret KIRO_API_KEY (for the fixes job and agent triage). Without it the scan still runs.
+#  3. Settings > Actions > General: tick "Allow GitHub Actions to create and approve pull requests".
+#  4. For the learn step: variable SG_EVOLUTION_OPT_IN = true, secrets SG_APP_ID and SG_APP_PRIVATE_KEY (a GitHub App
+#     installed only on Fabr1ce/supplaiguard). A fix PR must be APPROVED by a reviewer before it is merged.
+#
+# Nothing here merges anything. Fix PRs are drafts. A PR opened by GITHUB_TOKEN does not start other workflows, so close and
+# reopen a fix PR once to run `check` on it.
+
+name: SupplAIGuard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  workflow_dispatch:
+    inputs:
+      propose_fixes:
+        description: Also open a draft pull request with proposed fixes.
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  check:
+    # Not for the closing of a PR: that event is for `report` only. Fork PRs get no secrets and cannot be fetched by SHA.
+    if: ${{ github.event.action != 'closed' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    permissions:
+      contents: read
+    uses: Fabr1ce/supplaiguard/.github/workflows/scan.yml@<FULL_COMMIT_SHA>
+    with:
+      sg-ref: <FULL_COMMIT_SHA>
+      fail-on: high
+    # secrets:
+    #   KIRO_API_KEY: ${{ secrets.KIRO_API_KEY }}
+
+  fixes:
+    needs: check
+    if: >-
+      ${{ always()
+      && ((github.event_name == 'push' && needs.check.outputs.exit-code == '1')
+      || (github.event_name == 'workflow_dispatch' && inputs.propose_fixes)) }}
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: Fabr1ce/supplaiguard/.github/workflows/remediate.yml@<FULL_COMMIT_SHA>
+    with:
+      sg-ref: <FULL_COMMIT_SHA>
+    secrets:
+      KIRO_API_KEY: ${{ secrets.KIRO_API_KEY }}
+
+  report:
+    if: ${{ github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'supplaiguard/fix-') }}
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: Fabr1ce/supplaiguard/.github/workflows/report-fix.yml@<FULL_COMMIT_SHA>
+    with:
+      sg-ref: <FULL_COMMIT_SHA>
+      opt-in: ${{ vars.SG_EVOLUTION_OPT_IN == 'true' }}
+    secrets:
+      SG_APP_ID: ${{ secrets.SG_APP_ID }}
+      SG_APP_PRIVATE_KEY: ${{ secrets.SG_APP_PRIVATE_KEY }}

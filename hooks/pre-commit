@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# SupplAIGuard pre-commit hook: scan what is about to be committed, and stop the commit on findings.
+#
+# What it scans: the STAGED version of the repository (a temporary snapshot made with `git checkout-index`), so the result
+# describes the commit, not the working tree. It only runs when a staged file can matter (dependency manifests and lockfiles,
+# .kiro/, MCP config, agent and skill files). The scanner is deterministic and never runs code from the repository.
+#
+# Exit codes of the scanner: 0 clean, 1 findings at or above FAIL_ON (commit blocked), 2 scan incomplete, for example OSV.dev
+# unreachable (commit blocked too: an incomplete scan is never reported as clean).
+#
+# Settings (environment variables):
+#   SUPPLAIGUARD_SCANNER  path to sg_scan.py. Default: ~/.kiro/supplaiguard/scanner/sg_scan.py (put there by install.sh),
+#                         then scanner/sg_scan.py inside this repository.
+#   SUPPLAIGUARD_FAIL_ON  low | medium | high | critical. Default: high.
+#   SKIP_SUPPLAIGUARD=1   skip this run (`git commit --no-verify` skips every hook).
+set -uo pipefail
+
+[ "${SKIP_SUPPLAIGUARD:-}" = "1" ] && { echo "SupplAIGuard: skipped (SKIP_SUPPLAIGUARD=1)"; exit 0; }
+
+root="$(git rev-parse --show-toplevel)" || exit 0
+cd "$root" || exit 0
+
+relevant='(^|/)(package(-lock)?\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|requirements[^/]*\.txt|uv\.lock|poetry\.lock|pyproject\.toml|mcp\.json(\.disabled)?|SKILL\.md)$|(^|/)\.kiro/'
+if ! git diff --cached --name-only --diff-filter=ACMR | grep -Eq "$relevant"; then
+  exit 0
+fi
+
+scanner="${SUPPLAIGUARD_SCANNER:-}"
+if [ -z "$scanner" ]; then
+  for c in "$HOME/.kiro/supplaiguard/scanner/sg_scan.py" "$root/scanner/sg_scan.py"; do
+    [ -f "$c" ] && { scanner="$c"; break; }
+  done
+fi
+if [ -z "$scanner" ] || [ ! -f "$scanner" ]; then
+  echo "SupplAIGuard: scanner not found. Run ./install.sh from the SupplAIGuard checkout, or set SUPPLAIGUARD_SCANNER." >&2
+  exit 2
+fi
+py="$(command -v python3 || command -v python)" || { echo "SupplAIGuard: python3 not found." >&2; exit 2; }
+
+fail_on="${SUPPLAIGUARD_FAIL_ON:-high}"
+case "$fail_on" in low|medium|high|critical) ;; *) echo "SupplAIGuard: bad SUPPLAIGUARD_FAIL_ON '$fail_on'" >&2; exit 2 ;; esac
+
+snap="$(mktemp -d)" || exit 2
+trap 'rm -rf "$snap"' EXIT
+git checkout-index -a --prefix="$snap/" || { echo "SupplAIGuard: could not snapshot the staged files." >&2; exit 2; }
+
+args=("$snap" --environment local --fail-on "$fail_on" --format text)
+# Suppressions come from the committed version (HEAD), as in CI, so a commit cannot hide its own findings.
+if git cat-file -e HEAD:.supplaiguard/suppressions.json 2>/dev/null; then
+  git show HEAD:.supplaiguard/suppressions.json > "$snap/.sg-suppressions.json" && args+=(--suppressions "$snap/.sg-suppressions.json")
+fi
+# Local Learn history (gitignored) so repeated scans show what is new, fixed or returning.
+mkdir -p "$root/.supplaiguard" && args+=(--history "$root/.supplaiguard/history.jsonl")
+
+echo "SupplAIGuard: scanning the staged files (fail on $fail_on or above)..."
+"$py" "$scanner" "${args[@]}"
+code=$?
+case "$code" in
+  0) echo "SupplAIGuard: clean." ;;
+  1) echo "SupplAIGuard: findings at or above '$fail_on'. Commit blocked. Fix them, suppress a reviewed false positive, or skip once with SKIP_SUPPLAIGUARD=1." >&2 ;;
+  *) echo "SupplAIGuard: the scan did not finish (exit $code). Commit blocked: an incomplete scan is not a clean scan." >&2 ;;
+esac
+exit "$code"

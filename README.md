@@ -247,7 +247,7 @@ jobs:
   because headless Kiro starts workspace MCP servers without a prompt and the demos contain insecure ones (an unpinned
   `npx` package with `autoApprove: *`). The agent can still read those files as data, and the scanner runs on the
   untouched original. Read-only tools, no shell, output printed in the job log and uploaded as an artifact.
-  **Optional `propose-fix` input (off by default, experimental, never run on GitHub):** a separate job lets the Remediation
+  **Optional `propose-fix` input (off by default, experimental; ran live once, run 46225597911, which opened PR #18):** a separate job lets the Remediation
   agent edit a copy of the demo and opens a **draft pull request** for a person to review. The agent only proposes.
   `scanner/fix_gate.py` decides what may change, with no model involved: only `package.json`, `requirements*.txt`,
   agent and skill files and MCP config (never source, secrets, workflows or `.git`, and no symlinks). The lockfile is
@@ -269,13 +269,17 @@ jobs:
 
 **Live results (for judges, no login):** https://fabr1ce.github.io/supplaiguard/ (appears after the first run of the
 *Demo triage* workflow; before that it returns 404).
+- **Fix a repository from its own push (opt-in).** The reusable `remediate.yml` scans the calling repository, lets the
+  Remediation agent edit a copy, checks the edit with `scanner/fix_gate.py`, re-scans the result and opens a **draft** PR on
+  `supplaiguard/fix-<run id>`. It skips while a fix PR is open and for the push that merges one; major bumps need `allow-major`.
+  Setup is in `examples/consumer-remediate.yml` and the full sequence is in [Operations](docs/operations.md). Tested, not yet run live.
 - **Report a merged fix (opt-in).** When a fix PR (`supplaiguard/fix-*`) is approved and merged, the reusable
   `report-fix.yml` scans the repository before and after the merge and opens a PR on this repository with one
   sanitized JSON file under `evolution/reports/`: rule ids, severities, counts, outcome, scanner version and date.
   It never includes source, config excerpts, secrets, paths, component names or your repository name. A fix counts
   only if the scan after the merge was complete. It uses a GitHub App token limited to this repository, and a
-  maintainer reviews the PR; nothing auto-merges. Setup is in `examples/consumer-report-fix.yml`. Not yet run against
-  a real merged fix PR (task 25.2), and nothing yet turns the reports into rule changes (R17.2, R17.5).
+  maintainer reviews the PR; nothing auto-merges. Setup is in `examples/consumer-report-fix.yml`. Not yet run: no workflow in this
+  repository calls it, so the merge of PR #18 produced no report (task 25.2), and nothing yet turns the reports into rule changes (R17.2, R17.5).
 
 ```mermaid
 flowchart LR
@@ -286,7 +290,7 @@ flowchart LR
         sc["Deterministic scanner<br/>no secrets, never runs repo code<br/>suppressions read from the base commit"]
         gate{"Gate<br/>0 pass, 1 findings,<br/>2 scan incomplete"}
         tri["Agent triage, experimental, off by default<br/>Kiro CLI headless in an empty directory<br/>read-only tools, deny rules"]
-        fix["Fix PR on its own branch<br/>re-scanned before it opens<br/>optional propose-fix job, never run"]
+        fix["Fix PR on its own branch<br/>re-scanned before it opens<br/>optional propose-fix job"]
         evo["Sanitized report of a merged fix<br/>rule ids, counts, outcomes only<br/>opt-in report-fix.yml, untested"]
     end
 
@@ -416,6 +420,12 @@ verify → learn**, then prints a consolidated report that starts with the fix b
 approve, and a finding is `resolved` only after verification re-checks it.
 
 ## Automation hooks
+
+- **Git pre-commit hook** (`hooks/pre-commit`, installed with `hooks/install-git-hook.sh`): scans the staged files with the
+  deterministic scanner and blocks the commit on findings at or above `high` or on an incomplete scan. Together with
+  `examples/consumer-full-loop.yml` (scan on PR open and on push, draft fix PR, learn PR after a merge) the loop runs from
+  your machine to the merged pull request. See [Operations](docs/operations.md).
+- **Kiro credits** used by each agent run are reported in the job summary and in fix PRs (`scanner/kiro_credits.py`).
 
 - `analyze-on-manifest-change.json`: re-runs analysis when
   `package.json`/`package-lock.json`/`mcp.json`/agent configs are saved.

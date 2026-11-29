@@ -81,6 +81,12 @@ The Pages root is the homepage: it leads to the Playground (`/playground/`) and 
 
 This is the full sequence, from a push to a merged learn report. People act in steps 4 and 8. Everything else is automatic.
 
+**Before the push (local).** `hooks/pre-commit` scans the staged files and blocks the commit on findings at or above `high` (`SUPPLAIGUARD_FAIL_ON` changes that) or on an incomplete scan. It runs only when a manifest, lockfile, MCP config, agent or skill file is staged. Install the scanner once with `./install.sh`, then run `hooks/install-git-hook.sh` inside the repository (it will not overwrite another pre-commit hook without `--force`). Skip once with `SKIP_SUPPLAIGUARD=1`. Pre-commit framework users can copy `.pre-commit-config.yaml`. This repository does not install the hook on itself, because its `demo/` projects are vulnerable on purpose and every commit touching them would be blocked.
+
+**When the PR opens, and when it merges.** `examples/consumer-full-loop.yml` is one workflow file with all of it: `check` on a PR opened, updated or reopened and on a push to `main`, `fixes` after a push scan with findings, and `report` when a fix PR is merged. This repository does the merge part for itself with `.github/workflows/self-report-fix.yml`.
+
+**Kiro credits.** Every agent step (`scan.yml` triage, `remediate.yml`, and both jobs in `demo-triage.yml`) runs `kiro-cli` with `--output-format stream-json` and `scanner/kiro_credits.py` reads the run's metering events. The job summary of a triage shows `Kiro credits used: N`, and the body of a fix PR shows `Kiro credits used by the agent: N`. A run whose log has no metering event says `unknown`, never `0`. The number is for that one agent run only, not for the whole account. Not yet seen on a GitHub run: it was checked against a real local `kiro-cli` run and unit tests.
+
 1. **Push** to `main` of the consumer repository.
 2. **Scan.** The consumer workflow calls `scan.yml`. With findings at or above `fail-on`, the scan job fails on purpose (exit code `1`) and the report is uploaded.
 3. **Remediate and verify.** A second job in the same workflow runs only when that push scan returned `1`. It calls `remediate.yml`: the Remediation agent edits a copy, `fix_gate.py` allows only manifests, agent, skill and MCP config, the copy is re-scanned, and a **draft** PR opens on `supplaiguard/fix-<run id>`. The PR body lists the re-check and every change that needs explicit approval. With `allow-major: true`, major version bumps are among them.
@@ -95,7 +101,7 @@ This is the full sequence, from a push to a merged learn report. People act in s
 | What | Where | For step |
 |---|---|---|
 | Workflow with a `check` job (`scan.yml`) and a `fixes` job (`remediate.yml`, `needs: check`, runs on push when `needs.check.outputs.exit-code == '1'`) | `.github/workflows/` | 2, 3 |
-| Report-fix workflow, a copy of `examples/consumer-report-fix.yml` | `.github/workflows/` | 6 |
+| Report-fix workflow, a copy of `examples/consumer-report-fix.yml` (or use `examples/consumer-full-loop.yml` for steps 2, 3 and 6 in one file) | `.github/workflows/` | 6 |
 | Every `uses:` and `sg-ref` pinned to ONE full commit SHA of this repository that contains `remediate.yml` and the remediation guard | both files | all |
 | Secret `KIRO_API_KEY` | Actions secrets | 3 |
 | "Allow GitHub Actions to create and approve pull requests" ticked | Settings > Actions > General | 3 |
