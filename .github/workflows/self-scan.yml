@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       agent-triage:
-        description: EXPERIMENTAL. Also run headless Kiro triage (uses KIRO_API_KEY and Kiro credits).
+        description: Also run headless Kiro triage (uses KIRO_API_KEY and Kiro credits).
         type: boolean
         default: false
 

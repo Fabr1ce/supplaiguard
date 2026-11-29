@@ -66,7 +66,7 @@ SupplAIGuard is built *with* Kiro and *on* Kiro, and each Kiro feature maps to a
 | **Skills** | Reusable procedures such as OSV lookup and verification (`.kiro/skills/`) |
 | **Hooks** | Analyze on manifest change, verify after a write, and an independent review on a different model after each task (`.kiro/hooks/`) |
 | **MCP** | The demo MCP server and the MCP configs the tool audits |
-| **Kiro CLI headless** | Experimental: runs triage in GitHub Actions (`self-scan.yml`, `demo-triage.yml`), plus an optional propose-fix job that opens a draft PR |
+| **Kiro CLI headless** | Runs triage in GitHub Actions (`self-scan.yml`, `demo-triage.yml`), plus an optional propose-fix job that opens a draft PR |
 | **Kiro Crew** | Planned (no code yet): a maintainer-side steward that triages what CI learns |
 
 Kiro Powers aren't used yet. This is our reading of why the pieces fit together, not a
@@ -122,7 +122,7 @@ flowchart LR
 | **Skills** | `.kiro/skills/` | The procedures the agents follow: `sg-npm-inventory` (Discover), `sg-osv-dependency-scan` and `sg-ai-component-rules` (Analyze), `sg-remediation` (Remediate), `sg-verification` (Verify), `sg-findings-schema` (the shared output format). |
 | **Steering** | `.kiro/steering/` | Always-on rules every agent follows: the security policy, severity and confidence scoring, and the rule catalog. |
 | **Hooks** | `.kiro/hooks/` | Analyze when a manifest or agent config is saved; verify after a write; have the reviewer agent check each finished task. |
-| **Headless CLI** | CI, experimental | Optional triage of the findings in an empty directory with read-only tools (off by default). |
+| **Headless CLI** | CI | Optional triage of the findings in an empty directory with read-only tools (off by default). |
 | **Kiro GitHub app, Kiro Crew** | planned | The app to address review comments on fix PRs; a Crew steward to triage what CI learns. |
 
 ### Where you stay in control
@@ -236,7 +236,7 @@ jobs:
   is never treated as clean. Results go to the job summary and a downloadable HTML report.
 - **Suppressions** come from the pull request's *base* commit, so a PR cannot hide its own findings.
 - **Dependabot PRs** are scanned like any other PR, so the result describes the dependencies after the update.
-- **Agent triage** (Kiro CLI headless) is experimental and off by default. It has run live twice with a real key (task 20.6a: the first run failed on the
+- **Agent triage** (Kiro CLI headless) is off by default. It has run live twice with a real key (task 20.6a: the first run failed on the
   install step, the second passed), but its output has had little review.
   It runs in an empty directory with read-only tools, because headless Kiro loads the workspace's agents,
   steering and MCP config without a trust prompt.
@@ -247,7 +247,7 @@ jobs:
   because headless Kiro starts workspace MCP servers without a prompt and the demos contain insecure ones (an unpinned
   `npx` package with `autoApprove: *`). The agent can still read those files as data, and the scanner runs on the
   untouched original. Read-only tools, no shell, output printed in the job log and uploaded as an artifact.
-  **Optional `propose-fix` input (off by default, experimental; ran live once, run 46225597911, which opened PR #18):** a separate job lets the Remediation
+  **Optional `propose-fix` input (off by default; ran live once, run 46225597911, which opened PR #18):** a separate job lets the Remediation
   agent edit a copy of the demo and opens a **draft pull request** for a person to review. The agent only proposes.
   `scanner/fix_gate.py` decides what may change, with no model involved: only `package.json`, `requirements*.txt`,
   agent and skill files and MCP config (never source, secrets, workflows or `.git`, and no symlinks). The lockfile is
@@ -289,7 +289,7 @@ flowchart LR
     subgraph ci["GitHub Actions"]
         sc["Deterministic scanner<br/>no secrets, never runs repo code<br/>suppressions read from the base commit"]
         gate{"Gate<br/>0 pass, 1 findings,<br/>2 scan incomplete"}
-        tri["Agent triage, experimental, off by default<br/>Kiro CLI headless in an empty directory<br/>read-only tools, deny rules"]
+        tri["Agent triage, off by default<br/>Kiro CLI headless in an empty directory<br/>read-only tools, deny rules"]
         fix["Fix PR on its own branch<br/>re-scanned before it opens<br/>optional propose-fix job"]
         evo["Sanitized report of a merged fix<br/>rule ids, counts, outcomes only<br/>opt-in report-fix.yml, untested"]
     end

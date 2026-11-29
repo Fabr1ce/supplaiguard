@@ -11,7 +11,7 @@ import LaunchButton from "./LaunchButton";
 
 const ORDER = ["critical", "high", "medium", "low"];
 
-export default function DemoCard({ demo, last, onLaunch, launching, blocked, unavailable }: { demo: Demo; last?: StoredRun; onLaunch: (id: string) => void; launching: boolean; blocked: string | null; unavailable?: string | null }) {
+export default function DemoCard({ demo, last, onLaunch, launching, blocked, unavailable, withFix = false }: { demo: Demo; last?: StoredRun; onLaunch: (id: string) => void; launching: boolean; blocked: string | null; unavailable?: string | null; /** the remediation toggle is on and available for this demo */ withFix?: boolean }) {
   const [open, setOpen] = useState(false);
   const findings = demo.findings ?? [];
   const bySeverity = demo.bySeverity ?? {};
@@ -72,7 +72,7 @@ export default function DemoCard({ demo, last, onLaunch, launching, blocked, una
       </div>}
 
       <div className="mt-auto space-y-2">
-        <LaunchButton onClick={() => onLaunch(demo.id)} loading={launching} disabled={note !== null && note !== undefined} />
+        <LaunchButton onClick={() => onLaunch(demo.id)} loading={launching} label={withFix ? "Launch demo and propose a fix" : undefined} disabled={note !== null && note !== undefined} />
         {note && <p className="text-xs text-warn">{note}</p>}
         {last && <Link to={`/run/${last.launchId}`} className="block text-center text-xs text-green hover:underline">View last run</Link>}
       </div>

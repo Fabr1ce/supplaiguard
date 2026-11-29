@@ -61,7 +61,7 @@ Three workflows run the same scanner with no secrets.
 
 **Gate (`scan.yml`).** Exit 0 passes. Exit 1 fails the check. Exit 2, or a missing `summary.md`, fails the check as "not clean".
 
-**Experimental agent triage.** `scan.yml` has an `agent-triage` job that is off by default. It needs `KIRO_API_KEY`, skips forks, and runs Kiro in an empty directory with read-only tools and deny rules. Only manual `self-scan.yml` runs with `agent-triage: true` pass the key. It ran live twice (task 20.6a), and its output has had little review.
+**Agent triage.** `scan.yml` has an `agent-triage` job that is off by default. It needs `KIRO_API_KEY`, skips forks, and runs Kiro in an empty directory with read-only tools and deny rules. Only manual `self-scan.yml` runs with `agent-triage: true` pass the key. It ran live twice (task 20.6a), and its output has had little review.
 
 ## 3 Demo Triage
 
@@ -101,7 +101,7 @@ Without `KIRO_API_KEY` the deterministic scan still runs, the agent step is skip
 
 ## 5 Propose Fix and Draft Pull Request
 
-**Trigger.** The `propose-fix` workflow input (default false), set by hand or by a Playground launch when the Worker allows it. Experimental. Ran live once (run 46225597911, PR #18).
+**Trigger.** The `propose-fix` workflow input (default false), set by hand or by a Playground launch when the Worker allows it. Ran live once (run 46225597911, PR #18).
 
 **Credentials.** `KIRO_API_KEY` for the agent. A `GITHUB_TOKEN` with `contents: write` and `pull-requests: write`, passed only to the push step and to `gh pr create`, never to the agent. The repository setting **Allow GitHub Actions to create and approve pull requests** must be on.
 
