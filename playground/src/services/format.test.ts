@@ -29,3 +29,17 @@ describe("buildStages", () => {
     expect(st[1].state).toBe("skipped");
   });
 });
+
+import { findingsHtml } from "./format";
+describe("findingsHtml", () => {
+  const base = { demoId: "d", runUrl: "https://x/y", scanId: "s", scannerVersion: "1", bySeverity: { high: 1 } };
+  it("escapes every value, since findings quote repository text", () => {
+    const h = findingsHtml({ ...base, findings: [{ id: "<b>", ruleId: "R", severity: "high", component: "\"><script>alert(1)</script>", source: "a&b", description: "x", currentVersion: "", recommendedVersion: "" }] });
+    expect(h).not.toContain("<script>");
+    expect(h).toContain("&lt;script&gt;");
+    expect(h).toContain("a&amp;b");
+  });
+  it("says so when there are no findings", () => {
+    expect(findingsHtml({ ...base, bySeverity: {}, findings: [] })).toContain("no findings");
+  });
+});

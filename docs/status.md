@@ -84,6 +84,8 @@ This page separates what is tested, what is implemented but never run live, and 
 
 - **Haunted Storyteller opened no fix PR.** Run 46234555337 (launch `pg-033ddd9eae19`, 2026-11-29): every job succeeded and `Propose Fix (Draft PR)` was skipped, because the `propose-fix` input was false. The Worker's status for that launch records `proposeFix: false`, so the request never asked for a fix (the toggle was off, which is its default). Nothing failed. The Worker would have answered 429 had a fix launch hit a limit. The launch button now reads "Launch demo and propose a fix" when the toggle is on.
 
+- **No HTML report after a demo.** The Pages site is rebuilt from one run's artifacts and replaces the previous site, so only the demo from the latest run has a `report.html` (on 2026-11-29 the site held only `crypt-keeper-mcp`; `haunted-storyteller/report.html` returned 404). The Results page linked to the site root as "Full HTML report". It now offers an "HTML report" download built in the browser from the results shown (all values escaped), and the site link is labelled "Results site (latest run only)". The Pages site still keeps only the latest run. The private Ledgerlight results show counts only and have no report.
+
 Back to the [index](README.md).
 
 ## Example Targets For Scan By URL
