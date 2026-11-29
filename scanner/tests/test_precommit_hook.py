@@ -92,3 +92,12 @@ def test_installer_copies_hook_and_protects_foreign_hooks(repo):
     assert subprocess.run(["bash", str(INSTALL)], cwd=repo, capture_output=True, text=True).returncode == 1
     assert dst.read_text().startswith("#!/bin/sh\necho mine")
     assert subprocess.run(["bash", str(INSTALL), "--force"], cwd=repo, capture_output=True, text=True).returncode == 0
+
+
+def test_scan_all_setting_scans_any_change(repo):
+    stage(repo, "src/app.ts", "x")
+    assert run_hook(repo, fake_scanner(repo, 1)).returncode == 0
+    git(repo, "config", "supplaiguard.scanAll", "true")
+    assert run_hook(repo, fake_scanner(repo, 1)).returncode == 1
+    git(repo, "config", "supplaiguard.scanAll", "false")
+    assert run_hook(repo, fake_scanner(repo, 1), SUPPLAIGUARD_SCAN_ALL="1").returncode == 1

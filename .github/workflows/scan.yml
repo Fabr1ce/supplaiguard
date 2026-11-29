@@ -11,7 +11,7 @@ name: SupplAIGuard scan (reusable)
 #  - Pin both the workflow and `sg-ref` to a full commit SHA (a tool that flags unpinned remote
 #    dependencies must not ship one). Branches/tags are rejected unless allow-unpinned is set.
 #  - Suppressions are read from the PR *base* commit, so a pull request cannot suppress its own findings.
-#  - The optional agent triage job is OFF by default, experimental, and runs Kiro in a clean directory
+#  - The optional agent triage job is OFF by default and runs Kiro in a clean directory
 #    (see the job for why: headless Kiro auto-loads the workspace's agents, steering and MCP servers).
 
 on:
@@ -45,7 +45,7 @@ on:
         type: boolean
         default: false
       agent-triage:
-        description: EXPERIMENTAL. Also run Kiro CLI headless (read-only, clean directory) to triage the findings. Needs KIRO_API_KEY.
+        description: Also run Kiro CLI headless (read-only, clean directory) to triage the findings. Needs KIRO_API_KEY.
         type: boolean
         default: false
     secrets:
@@ -195,7 +195,7 @@ jobs:
           esac
 
   agent-triage:
-    # EXPERIMENTAL and off by default. Not exercised yet with a real KIRO_API_KEY.
+    # Off by default.
     #
     # Why a clean directory: `kiro-cli chat --no-interactive` loads the *workspace's* agents, steering
     # and MCP server config without a trust prompt. Running it inside a pull request's checkout would
@@ -299,7 +299,7 @@ jobs:
           echo "--- stderr (first 4000 bytes) ---"; head -c 4000 "$RUNNER_TEMP/triage.err"; echo
           echo "::$stop::"
           {
-            echo "<details><summary>Agent triage (experimental, advisory)</summary>"
+            echo "<details><summary>Agent triage (advisory)</summary>"
             echo
             echo "Kiro credits used: $(cat "$RUNNER_TEMP/triage.credits")"
             echo

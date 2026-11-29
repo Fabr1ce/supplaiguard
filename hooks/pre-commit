@@ -12,6 +12,7 @@
 #   SUPPLAIGUARD_SCANNER  path to sg_scan.py. Default: ~/.kiro/supplaiguard/scanner/sg_scan.py (put there by install.sh),
 #                         then scanner/sg_scan.py inside this repository.
 #   SUPPLAIGUARD_FAIL_ON  low | medium | high | critical. Default: high.
+#   SUPPLAIGUARD_SCAN_ALL=1  (or `git config supplaiguard.scanAll true`) scan on any staged change.
 #   SKIP_SUPPLAIGUARD=1   skip this run (`git commit --no-verify` skips every hook).
 set -uo pipefail
 
@@ -21,7 +22,10 @@ root="$(git rev-parse --show-toplevel)" || exit 0
 cd "$root" || exit 0
 
 relevant='(^|/)(package(-lock)?\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|requirements[^/]*\.txt|uv\.lock|poetry\.lock|pyproject\.toml|mcp\.json(\.disabled)?|SKILL\.md)$|(^|/)\.kiro/'
-if ! git diff --cached --name-only --diff-filter=ACMR | grep -Eq "$relevant"; then
+# `git config supplaiguard.scanAll true` (or SUPPLAIGUARD_SCAN_ALL=1) scans on ANY staged change, not only the files above.
+scan_all="${SUPPLAIGUARD_SCAN_ALL:-}"
+[ "$(git config --bool supplaiguard.scanAll 2>/dev/null)" = "true" ] && scan_all=1
+if [ "$scan_all" != "1" ] && ! git diff --cached --name-only --diff-filter=ACMR | grep -Eq "$relevant"; then
   exit 0
 fi
 

@@ -109,7 +109,7 @@ export default function Playground() {
       <section aria-labelledby="demos">
         <h2 id="demos" className="mb-4 text-xl font-semibold">Choose a demo</h2>
         {(fixAvailable || privateFixAvailable) && <div className="mb-4"><ProposeFixToggle checked={proposeFix} onChange={setProposeFix} disabled={!!launching} scope={fixAvailable && privateFixAvailable ? "all" : fixAvailable ? "public" : "private"} /></div>}
-        <DemoGrid demos={demos as Demo[]} runs={runs} launchingId={launching} onLaunch={onLaunch} blocked={blocked} privateAvailable={privateAvailable} />
+        <DemoGrid demos={demos as Demo[]} runs={runs} launchingId={launching} onLaunch={onLaunch} blocked={blocked} privateAvailable={privateAvailable} fixFor={(d) => proposeFix && (d.private === true ? privateFixAvailable : fixAvailable)} />
       </section>
 
       {scanUrlAvailable && <ScanUrlCard onLaunch={onLaunchRepo} launching={launching === "scan-url"} blocked={launching && launching !== "scan-url" ? "Another launch is starting." : blocked} />}

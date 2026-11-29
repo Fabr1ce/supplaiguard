@@ -116,7 +116,7 @@ The agent definitions are `.kiro/agents/*.json` and the prompts are `.kiro/agent
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| `scan.yml` | `workflow_call` | Reusable scan with a pass or fail gate. Optional experimental agent triage. |
+| `scan.yml` | `workflow_call` | Reusable scan with a pass or fail gate. Optional agent triage. |
 | `self-scan.yml` | push to `main`, pull request, manual | Scans `.kiro` of this repository through `scan.yml`. |
 | `scan-repo.yml` | manual | Scans any public GitHub repository. |
 | `demo-triage.yml` | manual (also started by the Worker) | Scans a demo, runs headless triage, optionally proposes a fix, publishes the Pages site. |

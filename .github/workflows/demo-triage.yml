@@ -41,7 +41,7 @@ on:
         required: false
         default: ""
       propose-fix:
-        description: EXPERIMENTAL. Also let the Remediation agent propose a fix and open a DRAFT pull request for a person to review. Needs KIRO_API_KEY.
+        description: Also let the Remediation agent propose a fix and open a DRAFT pull request for a person to review. Needs KIRO_API_KEY.
         type: boolean
         default: false
 
@@ -222,7 +222,7 @@ jobs:
 
   propose-fix:
     name: Propose Fix (Draft PR)
-    # EXPERIMENTAL, off by default, not yet run. A separate job so that `triage` keeps contents: read.
+    # Off by default. A separate job so that `triage` keeps contents: read.
     needs: matrix
     if: ${{ inputs.propose-fix }}
     runs-on: ubuntu-latest
