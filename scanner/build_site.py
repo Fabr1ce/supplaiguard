@@ -156,7 +156,7 @@ def _triage_state(d: Path) -> tuple[str, str]:
     t, e = d / "triage.txt", d / "triage.exit"
     if not t.is_file() or not e.is_file():
         return "agent triage did not run (no KIRO_API_KEY, or the step was skipped)", "bad"
-    code = e.read_text().strip()
+    code = e.read_text(encoding="utf-8").strip()
     if code == "0":
         return "agent triage completed", "ok"
     return f"agent triage failed (exit {html.escape(code[:6])})", "bad"
@@ -166,7 +166,7 @@ def _copy_state(d: Path) -> tuple[str, str]:
     f = d / "mcp-disabled.txt"
     if not f.is_file():
         return "skipped", "bad"
-    raw = f.read_text().strip()
+    raw = f.read_text(encoding="utf-8").strip()
     n = int(raw) if raw.isdigit() and len(raw) < 4 else 0
     return f"done, {n} MCP config{'' if n == 1 else 's'} disabled", "ok"
 
@@ -174,7 +174,7 @@ def _copy_state(d: Path) -> tuple[str, str]:
 def _counts(d: Path) -> str:
     """One line of allow-listed counts from findings.json; never raw text from the file."""
     try:
-        findings = json.loads((d / "findings.json").read_text())["findings"]
+        findings = json.loads((d / "findings.json").read_text(encoding="utf-8"))["findings"]
         sev, rules = {}, {}
         for f in findings:
             s = f.get("severity") if isinstance(f, dict) else None
@@ -204,7 +204,7 @@ def _demo_dirs(src: Path, demo_name: str | None) -> list[tuple[str, Path]]:
     name = None
     f = src / "demo-name.txt"
     if f.is_file():
-        name = f.read_text(errors="replace").strip()[:80]
+        name = f.read_text(encoding="utf-8", errors="replace").strip()[:80]
     if not name or not NAME_OK.match(name):
         name = demo_name if demo_name and NAME_OK.match(demo_name) else "demo"
     return [(name, src)]
@@ -244,7 +244,7 @@ def build(src: Path, out: Path, run_url: str, when: str, banner: Path | None = N
         links = [f'<a href="{name}/report.html">Scanner Report</a>'] if report.is_file() else []
         triage = d / "triage.txt"
         if triage.is_file():
-            text = triage.read_text(errors="replace")[:60000]
+            text = triage.read_text(encoding="utf-8", errors="replace")[:60000]
             (dest / "triage.html").write_text(_page(
                 f"{title_case(name)}: Agent Triage",
                 f"<h1>{shown}: Agent Triage</h1><p class=\"{tri_c}\">{tri_l}</p>"

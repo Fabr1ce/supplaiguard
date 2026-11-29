@@ -88,7 +88,7 @@ def compare(orig: Path, new: Path) -> dict:
     added: list[str] = []
     if "package.json" in changed and "package.json" in a and "package.json" in b:
         try:
-            r = risky_changes(json.loads(a["package.json"].read_text()), json.loads(b["package.json"].read_text()))
+            r = risky_changes(json.loads(a["package.json"].read_text(encoding="utf-8")), json.loads(b["package.json"].read_text(encoding="utf-8")))
             major, added = r["major"], r["added"]
         except (ValueError, OSError):
             bad.append("package.json")
