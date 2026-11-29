@@ -86,7 +86,8 @@ export default function Playground() {
         </motion.h1>
         <p className="mx-auto mt-4 max-w-2xl text-mute">
           Explore real security problems in AI-native apps. Launch a SupplAIGuard run, follow the deterministic scan and the
-          Kiro agent's read-only analysis, and read the findings. Every number comes from the real scanner.
+          Kiro agent's read-only analysis, and read the findings. Turn on the fix option and the agent also proposes a fix as a
+          draft pull request for a person to review. Every number comes from the real scanner.
         </p>
       </section>
 
