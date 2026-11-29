@@ -48,6 +48,10 @@ OSV_VULN = "https://api.osv.dev/v1/vulns/"
 SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", "__pycache__"}
 MAX_FILES = 50000
 MAX_FILE_BYTES = 5 * 1024 * 1024
+# Large files of these types are never manifests, configs or instructions, so skipping one is not a coverage gap
+# and must not turn a scan into an incomplete one (a repository with a 6 MB GIF would otherwise never scan clean).
+BINARY_SUFFIXES = frozenset({".gif", ".png", ".jpg", ".jpeg", ".webp", ".ico", ".bmp", ".pdf", ".zip", ".gz", ".tgz",
+                             ".tar", ".bz2", ".xz", ".7z", ".woff", ".woff2", ".ttf", ".otf", ".mp3", ".mp4", ".mov", ".webm", ".wasm"})
 MAX_DOC_BYTES = 100 * 1024  # prose files are read for injection text up to this many bytes
 MAX_JSON_STRINGS = 5000
 MAX_NAME_FINDINGS = 100
@@ -145,7 +149,8 @@ def walk(repo: Path, names: set[str] | None = None, suffix: str | None = None, s
                 continue
             try:
                 if os.stat(full).st_size > MAX_FILE_BYTES:
-                    stats["oversized"] += 1
+                    if os.path.splitext(fn)[1].lower() not in BINARY_SUFFIXES:
+                        stats["oversized"] += 1
                     continue
             except OSError:
                 continue

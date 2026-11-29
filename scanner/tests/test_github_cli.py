@@ -212,6 +212,20 @@ def test_oversized_file_skipped(tmp_path, monkeypatch):
     assert [e for e in out["errors"] if e["source"] == "scanner/limits"][0]["message"].count("1 oversized") == 1
 
 
+def test_oversized_image_is_not_a_coverage_gap(tmp_path, monkeypatch):
+    monkeypatch.setattr(sg_scan, "MAX_FILE_BYTES", 10)
+    (tmp_path / "banner.GIF").write_bytes(b"GIF89a" * 10)
+    (tmp_path / "package-lock.json").write_text("{" + " " * 50 + "}")  # a skipped lockfile still counts
+    out = sg_scan.run_scan(tmp_path, offline=True)
+    msg = [e for e in out["errors"] if e["source"] == "scanner/limits"][0]["message"]
+    assert "1 oversized" in msg
+    only_image = tmp_path / "img"
+    only_image.mkdir()
+    (only_image / "a.png").write_bytes(b"x" * 50)
+    out = sg_scan.run_scan(only_image, offline=True)
+    assert not [e for e in out["errors"] if e["source"] == "scanner/limits"]
+
+
 def test_max_files_stops_walk(tmp_path, monkeypatch):
     monkeypatch.setattr(sg_scan, "MAX_FILES", 3)
     for i in range(6):

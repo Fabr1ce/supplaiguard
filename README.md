@@ -257,7 +257,7 @@ jobs:
   the Verification agent. The triage job keeps `contents: read`; only this job can write. Needs `KIRO_API_KEY` and
   *Settings > Actions > General > Allow GitHub Actions to create and approve pull requests*. Because a `GITHUB_TOKEN` PR
   does not start other workflows, close and reopen the draft to run the scan checks on it.
-  The Playground can request this job through the Worker setting `PROPOSE_FIX_ENABLED` (off unless exactly `"true"`); see
+  The Playground can request this job through the Worker setting `PROPOSE_FIX_ENABLED` (off unless exactly `"true"`; when on, the Playground checkbox starts ticked); see
   `playground/README.md` for the flow, the limits, the cost and how to turn it off.
   The Playground can also scan a public GitHub repository by URL through the Worker setting `SCAN_URL_ENABLED` (off unless exactly
   `"true"`; scanner only, no agent). It dispatches `scan-repo.yml` with validated inputs. URL scans are deterministic only (no agent runs on a scanned repository).
