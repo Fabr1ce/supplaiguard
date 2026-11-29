@@ -1,6 +1,6 @@
 # Status
 
-This page separates what is tested, what is implemented but never run live, and what is only planned. The evidence is the specs' task lists (`.kiro/specs/*/tasks.md`), the test suite (544 tests passed when this page was written) and `git log`. Some task checkboxes in `.kiro/specs/supplaiguard/tasks.md` lag behind the code (for example task 22.1 is unchecked, but the `propose-fix` job exists in `demo-triage.yml`). Where they disagree, this page follows the code and says so.
+This page separates what is tested, what is implemented but never run live, and what is only planned. The evidence is the specs' task lists (`.kiro/specs/*/tasks.md`), the test suite (re-run on 2026-11-24: 739 scanner tests with `scanner/.venv/bin/python -m pytest` and 285 Worker tests with `npx vitest run` in `playground/worker`, all passing) and `git log`. Some task checkboxes in `.kiro/specs/supplaiguard/tasks.md` lag behind the code (for example task 22.1 is unchecked, but the `propose-fix` job exists in `demo-triage.yml`). Checked boxes today: supplaiguard 75 of 114 (plus 8 marked `[~]` and 1 marked `[-]`), scan-github-repo 33 of 38, kiroween-improvements 7 of 41, reasoning-demo 2 of 28. Where the boxes and the code disagree, this page follows the code and says so.
 
 ## Implemented And Tested
 
@@ -18,7 +18,9 @@ This page separates what is tested, what is implemented but never run live, and 
 | Learn, local part (`--history`, `--learn-report`) | Tasks 34.1 to 34.3, property tests. |
 | Text report | Task 32. |
 | Global install script | README status line and `install.sh --dry-run`. |
-| Playground Worker validation, limits, results shaping | `playground/worker/test/*.test.ts`. Kiroween tasks 9.2, 9.3. |
+| Playground Worker validation, limits, results shaping, scan by URL, private demo (dispatch, run lookup, counts-only results) | `playground/worker/test/*.test.ts` (8 files, mocked GitHub). Kiroween tasks 9.2, 9.3. |
+| `uv.lock` and `poetry.lock` parsing (registry packages only, bad TOML is an error, Python 3.10 reports them as not checked) | `test_python_lockfiles.py`. |
+| Reusable `remediate.yml` policy (pinned actions, wrapped findings, draft only, write token only on push and PR steps, guard against stacked fix PRs and re-fixing a fix merge, opt-in `allow-major`) | `test_remediate_workflow.py`, `test_fix_gate.py`. |
 
 ## Ran Live On GitHub
 
@@ -27,14 +29,17 @@ This page separates what is tested, what is implemented but never run live, and 
 | Reusable scan through `self-scan.yml` | Task 20.5: first real run on PR #3 verified inputs, SHA fetch, summary, artifact and the failing gate. It exposed a `bash -e` bug that tests had missed, since fixed. The post-merge check that a push to `main` passes is still listed as open. |
 | Headless agent triage in `scan.yml` | Task 20.6a: two live runs on 2026-11-15. The first failed (install step lacked the key), the second passed. The triage text has had little review. |
 | `scan-repo.yml` by manual dispatch | [Run 45071479996](https://github.com/Fabr1ce/supplaiguard/actions/runs/45071479996), `workflow_dispatch` on `main` at commit `45a6b33`, 2026-11-22. The single job `scan` succeeded in about 10 seconds. Steps: Validate inputs, Check out SupplAIGuard, Set up Python, Scan, Publish job summary, Upload report, Gate. Verified through the public GitHub API. The report contents were not inspected, so this page makes no claim about the repository scanned or its findings. Task 9.2 of scan-github-repo (two public repositories, one with findings and one without) stays open. |
+| `propose-fix` in `demo-triage.yml` (draft PR from the Remediation agent) | [Run 46225597911](https://github.com/Fabr1ce/supplaiguard/actions/runs/46225597911), launched from the Playground on `vulnerable-ai-app`, 2026-11-29. The job "Propose Fix (Draft PR)" opened PR #18 (`supplaiguard/fix-46225597911-vulnerable-ai-app`), `self-scan` ran on it (run 46225711271), and a person merged it at 04:45 UTC (push scan run 46226198770). The quality of the fix was not reviewed here. |
 | `demo-triage.yml` and the Pages results site | README: "Used by the demo site since the Pages commits in PR #6 and #7". Commits `172d3b7` and `39b91e5`. |
 
 ## Implemented But Never Run Live
 
 | Capability | Why it is unproven |
 |---|---|
-| `propose-fix` job opening a draft pull request | The README and the workflow header say it was never run on GitHub. Needs `KIRO_API_KEY` and the Actions setting for pull requests. |
-| Playground `proposeFix` toggle and result view | Depends on the job above. The README says "Not yet run end to end against GitHub". |
+| Reusable `remediate.yml` (agent fix in a copy, gate, re-scan, draft PR) and `examples/consumer-remediate.yml` | Added 2026-11-23, tests only. Its safety model copies `propose-fix`, which has run live, but no run of `remediate.yml` itself is recorded. In `Fabr1ce/ledgerlight` run 46227335439 (2026-11-29, dispatched by the Playground) the scan and agent triage ran, the gate failed on findings as designed, and the `fixes` job was skipped because `propose_fixes` was not sent (see Gaps Found By The 2026-11-29 Run). |
+| Whole loop from a push with findings to a merged fix and a learn PR (`docs/operations.md`, Run The Whole Loop) | Every piece has tests. The sequence has not run end to end on GitHub. |
+| Private demo (Ledgerlight card, `PRIVATE_DEMO_REPO`, optional `PRIVATE_DEMO_FIX_ENABLED` remediation) | Worker code and tests exist. The private repository is a separate git repo ignored here (`private-demo/`), and no live launch is recorded. |
+| Playground `proposeFix` toggle and result view | The launch that produced run 46225597911 came from the Playground, but the result view was not inspected here. |
 | Playground Worker deployed and launching real runs | The repository has the code, tests and deploy notes. It records no live launch. |
 | Playground scan by URL (`SCAN_URL_ENABLED`) | Off by default. The Playground-triggered path is unverified: the Worker dispatch by `launch_id`, the run lookup, the artifact download and the results shaping are covered by fixtures and unit tests only. The manual dispatch of `scan-repo.yml` ran live (see above). |
 | `report-fix.yml` and `examples/consumer-report-fix.yml` | Task 25.2: written, not run against a real merged fix pull request. Its last commit removed an invalid `split()` expression. |
@@ -45,12 +50,12 @@ This page separates what is tested, what is implemented but never run live, and 
 
 | Item | Evidence |
 |---|---|
+| Kiro Crew steward running inside Kiro Crew | The steward code lives in `Fabr1ce/supplaiguard-steward` (see below). Tasks 26.x in this repository's spec are not updated. |
 | Turning evolution reports into rule or skill changes (R17.2, R17.5) and an acceptance gate | Tasks 25.3 and the README. No `evolution/` directory exists. |
-| Kiro Crew steward | Tasks 26.x. No code. |
 | Kiro GitHub app for review comments on fix PRs | Task 22.3. |
 | `--baseline FILE` for new versus fixed findings | Task 20.9. |
 | Attack paths (`scanner/attack_paths.py`), a recorded run, an in-browser scanner spike, a status JSON | `.kiro/specs/kiroween-improvements/tasks.md` tasks 1 to 8 are unchecked. None of those files exist. |
-| Reasoning demo scenarios (`demo/seance-gateway` ground truth, scorer) | `.kiro/specs/reasoning-demo/tasks.md`: only the feasibility tasks are done. `seance-gateway` exists as a skeleton and a choice in `demo-triage.yml`. |
+| Reasoning demo scenarios (`demo/seance-gateway` ground truth, scorer) | `.kiro/specs/reasoning-demo/tasks.md`: 2 of 28 boxes checked (the feasibility tasks). `seance-gateway` has source files and is a choice in `demo-triage.yml`. The private Ledgerlight demo took over the role of a hidden-answer scenario. |
 | Submission material (video, write-up, blog post) | Tasks 28 to 31. |
 | Re-verification of the OWASP ASI names against genai.owasp.org | Scan-github-repo task 2.6. |
 | Pinning the Kiro installer to a checksum | A TODO in the workflows. |
@@ -60,6 +65,22 @@ This page separates what is tested, what is implemented but never run live, and 
 - Whether the Cloudflare Worker is deployed and which Pages and Worker settings are in place.
 - Whether repository secrets and variables (`KIRO_API_KEY`, `PLAYGROUND_API_URL`, the GitHub App secrets) are set.
 - The current content of the live Pages site.
+
+## Added After The 2026-11-29 Run
+
+| Item | State |
+|---|---|
+| `self-report-fix.yml`: this repository calls `report-fix.yml` when a `supplaiguard/fix-*` PR merges | Written, not run. Needs an approving review on the fix PR. The variable `SG_EVOLUTION_OPT_IN` is `true` and the App id is stored as the variable `SG_APP_ID`, so the workflow reads `secrets.SG_APP_ID \|\| vars.SG_APP_ID`. The secret `SG_APP_PRIVATE_KEY` is set. |
+| `hooks/pre-commit`, `hooks/install-git-hook.sh`, `.pre-commit-config.yaml` | Tested in `test_precommit_hook.py`, and run by hand against the real scanner in a scratch repository (a commit with `autoApprove: "*"` was blocked). Not installed on this repository. |
+| `examples/consumer-full-loop.yml` (PR open, push, fix, report in one file) | Written, not run. |
+| Kiro credits in job summaries and fix PRs (`scanner/kiro_credits.py`) | Unit tested, and the `stream-json` event format was checked against a real local `kiro-cli` run (0.03 credits for a one-word reply). Not yet seen on a GitHub run. |
+| Playground: lightning strike on launch, Ledgerlight listed first, page scrolls to the top on a new route | `strike.test.ts`, type check and build pass. Not viewed in a browser here. |
+| Deployed Worker | `/api/health` on 2026-11-29 reports `privateDemoAvailable` and `privateDemoFixEnabled` as true. |
+
+## Gaps Found By The 2026-11-29 Run
+
+- **No post-merge learn PR (fixed in code above, not yet run).** After PR #18 merged, only `self-scan.yml` ran. `report-fix.yml` is `workflow_call` only, and this repository has no workflow on `pull_request: closed` that calls it. `examples/consumer-report-fix.yml` is a template and is not installed here. So no `evolution/reports/` PR was opened, and that is expected from the current code, not a failure of `report-fix.yml`. Closing the gap needs a `self-report-fix.yml` plus the `SG_APP_ID` and `SG_APP_PRIVATE_KEY` secrets and `SG_EVOLUTION_OPT_IN`.
+- **Ledgerlight showed no remediation.** The deployed Worker now has the switch on (see above), so the likely cause is that the remediation toggle was not ticked: it is off by default and sent per launch. The Worker sends `propose_fixes` only when `PRIVATE_DEMO_FIX_ENABLED` is exactly `"true"` in the deployed Worker and the visitor ticked the toggle. `wrangler.toml` has it `"true"`, but whether the deployed Worker has it, or the toggle was ticked, cannot be read from the repository. The private workflow itself declares the input and the `fixes` job is wired, so the skip came from the input being absent.
 
 Back to the [index](README.md).
 

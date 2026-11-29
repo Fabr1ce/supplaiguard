@@ -1,0 +1,32 @@
+name: Self report fix
+
+# When a SupplAIGuard fix PR (branch supplaiguard/fix-*) in THIS repository is approved and merged, scan before and after the
+# merge and open a PR with one sanitized report under evolution/reports/ (the Learn step). This repository is its own
+# consumer of report-fix.yml, the same way self-scan.yml is its own consumer of scan.yml. Without a caller like this one,
+# merging a fix PR starts nothing: report-fix.yml only runs when another workflow calls it.
+#
+# Opt-in: set the repository variable SG_EVOLUTION_OPT_IN to "true" and add the secrets SG_APP_ID and SG_APP_PRIVATE_KEY
+# (a GitHub App installed on this repository with Contents and Pull requests: write). report-fix.yml also requires an
+# approving review on the fix PR, so the PR must be approved by someone other than its author before it is merged.
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  report:
+    # Cheap pre-filter; report-fix.yml checks merged, same repository, branch name and approval again.
+    if: ${{ github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'supplaiguard/fix-') }}
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/report-fix.yml
+    with:
+      sg-ref: ${{ github.sha }}
+      opt-in: ${{ vars.SG_EVOLUTION_OPT_IN == 'true' }}
+    secrets:
+      # The App id is not a secret; this repository stores it as a variable.
+      SG_APP_ID: ${{ secrets.SG_APP_ID || vars.SG_APP_ID }}
+      SG_APP_PRIVATE_KEY: ${{ secrets.SG_APP_PRIVATE_KEY }}

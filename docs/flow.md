@@ -101,7 +101,7 @@ Without `KIRO_API_KEY` the deterministic scan still runs, the agent step is skip
 
 ## 5 Propose Fix and Draft Pull Request
 
-**Trigger.** The `propose-fix` workflow input (default false), set by hand or by a Playground launch when the Worker allows it. Experimental and never run live.
+**Trigger.** The `propose-fix` workflow input (default false), set by hand or by a Playground launch when the Worker allows it. Experimental. Ran live once (run 46225597911, PR #18).
 
 **Credentials.** `KIRO_API_KEY` for the agent. A `GITHUB_TOKEN` with `contents: write` and `pull-requests: write`, passed only to the push step and to `gh pr create`, never to the agent. The repository setting **Allow GitHub Actions to create and approve pull requests** must be on.
 
@@ -135,7 +135,7 @@ A person reads the draft, runs the tests, and decides. Nothing in this repositor
 
 **Credentials.** `contents: read` and `pull-requests: read` for the consumer job. The secrets `SG_APP_ID` and `SG_APP_PRIVATE_KEY` for the upstream pull request.
 
-**Status.** Written and tested at the unit level. It has never run live, and its expression was just fixed to remove an invalid `split()` call (commit `32c4160`). A test now lints every workflow expression.
+**Status.** Written and tested at the unit level. It has never run live, and this repository has no caller for it (the merge of PR #18 started only `self-scan.yml`), and its expression was just fixed to remove an invalid `split()` call (commit `32c4160`). A test now lints every workflow expression.
 
 ## Learn
 

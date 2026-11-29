@@ -1,0 +1,11 @@
+# For people who use the pre-commit framework (https://pre-commit.com). Same hook as hooks/pre-commit.
+# In another repository, copy the block below and point `entry` at your SupplAIGuard checkout's hooks/pre-commit.
+repos:
+  - repo: local
+    hooks:
+      - id: supplaiguard
+        name: SupplAIGuard scan of staged files
+        entry: hooks/pre-commit
+        language: script
+        pass_filenames: false
+        always_run: true

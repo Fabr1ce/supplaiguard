@@ -1,3 +1,4 @@
+import { strike } from "../../services/strike";
 import { useState } from "react";
 import { GitBranch } from "lucide-react";
 import { EXAMPLE_TARGETS, checkRepoInput } from "../../services/scanUrl";
@@ -86,7 +87,7 @@ export default function ScanUrlCard({ onLaunch, launching, blocked }: { onLaunch
           </ul>
         </div>
         <div className="sm:col-span-3 flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={!canLaunch} className="rounded-xl bg-purple px-4 py-2.5 text-sm font-semibold text-ground hover:bg-purple/90 disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="submit" onClick={() => { if (canLaunch) strike(); }} disabled={!canLaunch} className="rounded-xl bg-purple px-4 py-2.5 text-sm font-semibold text-ground hover:bg-purple/90 disabled:cursor-not-allowed disabled:opacity-50">
             {launching ? "Launching…" : "Scan this repository"}
           </button>
           {blocked && <span className="text-sm text-mute">{blocked}</span>}
