@@ -47,9 +47,12 @@ jobs:
       - name: Scanner runs on a demo (offline, so exit code 2 is expected)
         shell: pwsh
         run: |
+          # A non-zero exit is expected here; do not let PowerShell turn it into an error before it is checked.
+          $PSNativeCommandUseErrorActionPreference = $false
           python scanner/sg_scan.py demo/vulnerable-ai-app --offline --format text | Select-Object -Last 5
           # --offline reports the skipped OSV lookups as a scan error, so the exit code is 2. Anything else is a failure.
           if ($LASTEXITCODE -ne 2) { throw "unexpected exit code $LASTEXITCODE" }
+          exit 0
 
       - name: Installer (dry run, then a real install into a temporary KIRO_HOME)
         shell: pwsh
@@ -66,6 +69,7 @@ jobs:
       - name: Pre-commit hook blocks a risky commit under Git for Windows
         shell: pwsh
         run: |
+          $PSNativeCommandUseErrorActionPreference = $false  # the commit is expected to fail
           $repo = Join-Path $env:RUNNER_TEMP "hook-repo"
           New-Item -ItemType Directory -Force "$repo\.kiro\settings" | Out-Null
           Set-Location $repo
@@ -79,3 +83,4 @@ jobs:
           git rev-parse --verify -q HEAD
           if ($LASTEXITCODE -eq 0) { throw "a commit was created" }
           Write-Host "Blocked as expected."
+          exit 0
