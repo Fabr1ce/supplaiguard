@@ -1,0 +1,5 @@
+# Shell scripts and git hooks must keep LF line endings, or Git Bash on Windows fails with "$'\r': command not found".
+*.sh        text eol=lf
+hooks/pre-commit text eol=lf
+# PowerShell is happy either way; CRLF keeps Windows editors happy.
+*.ps1       text eol=crlf

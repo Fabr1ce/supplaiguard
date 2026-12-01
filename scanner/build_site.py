@@ -250,7 +250,7 @@ def build(src: Path, out: Path, run_url: str, when: str, banner: Path | None = N
                 f"<h1>{shown}: Agent Triage</h1><p class=\"{tri_c}\">{tri_l}</p>"
                 "<p class=\"note\">Untrusted model output about an untrusted repository. Shown as plain text.</p>"
                 f"<pre>{html.escape(text)}</pre><p><a href=\"../index.html\">Back To All Demos</a></p>",
-                _topbar("../") if has_mark else ""))
+                _topbar("../") if has_mark else ""), encoding="utf-8")
             links.append(f'<a href="{name}/triage.html">Agent Triage Output</a>')
 
         rows.append(f"<tr><td><strong>{shown}</strong></td><td class=\"{copy_c}\">{copy_l}</td>"
@@ -295,7 +295,7 @@ def build(src: Path, out: Path, run_url: str, when: str, banner: Path | None = N
         f'<p>Released under the <a href="{repo_q}/blob/main/LICENSE">MIT license</a>. '
         f'<a href="{repo_q}">SupplAIGuard on GitHub</a></p></footer>'
     )
-    (out / "index.html").write_text(_page(TITLE, body, _topbar("") if has_mark else ""))
+    (out / "index.html").write_text(_page(TITLE, body, _topbar("") if has_mark else ""), encoding="utf-8")
     (out / ".nojekyll").write_text("")
 
 

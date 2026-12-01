@@ -1,0 +1,81 @@
+name: Windows
+
+# Checks that SupplAIGuard works on Windows: the scanner tests, the PowerShell installer, and the git pre-commit hook run
+# by Git for Windows. No secrets, read-only token, nothing is published. kiro-cli is not installed here, so the installer's
+# `kiro-cli agent validate` step is skipped (it warns) and the full Kiro run in the hook is not exercised.
+
+on:
+  pull_request:
+    paths:
+      - "scanner/**"
+      - "hooks/**"
+      - "install.ps1"
+      - ".gitattributes"
+      - ".github/workflows/windows.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scanner/**"
+      - "hooks/**"
+      - "install.ps1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Scanner tests
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -q -r scanner/requirements-dev.txt
+          python -m pytest scanner/tests -q -p no:cacheprovider
+
+      - name: Scanner runs on a demo (offline, so exit code 2 is expected)
+        shell: pwsh
+        run: |
+          python scanner/sg_scan.py demo/vulnerable-ai-app --offline --format text | Select-Object -Last 5
+          # --offline reports the skipped OSV lookups as a scan error, so the exit code is 2. Anything else is a failure.
+          if ($LASTEXITCODE -ne 2) { throw "unexpected exit code $LASTEXITCODE" }
+
+      - name: Installer (dry run, then a real install into a temporary KIRO_HOME)
+        shell: pwsh
+        run: |
+          .\install.ps1 -DryRun
+          $env:KIRO_HOME = Join-Path $env:RUNNER_TEMP "kiro-home"
+          .\install.ps1
+          foreach ($p in "agents\supplaiguard-coordinator.json", "supplaiguard\scanner\sg_scan.py", "supplaiguard\hooks\pre-commit") {
+            if (-not (Test-Path (Join-Path $env:KIRO_HOME $p))) { throw "missing after install: $p" }
+          }
+          .\install.ps1 -Uninstall
+          if (Test-Path (Join-Path $env:KIRO_HOME "supplaiguard")) { throw "uninstall left files behind" }
+
+      - name: Pre-commit hook blocks a risky commit under Git for Windows
+        shell: pwsh
+        run: |
+          $repo = Join-Path $env:RUNNER_TEMP "hook-repo"
+          New-Item -ItemType Directory -Force "$repo\.kiro\settings" | Out-Null
+          Set-Location $repo
+          git init -q; git config user.email ci@example.com; git config user.name ci
+          & "$env:GITHUB_WORKSPACE\hooks\install-git-hook.ps1"
+          '{"mcpServers":{"x":{"command":"npx","args":["-y","pkg@latest"],"autoApprove":["*"]}}}' | Set-Content -Encoding utf8 .kiro\settings\mcp.json
+          git add -A
+          $env:SUPPLAIGUARD_SCANNER = "$env:GITHUB_WORKSPACE\scanner\sg_scan.py"
+          git commit -q -m "should be blocked"
+          if ($LASTEXITCODE -eq 0) { throw "the hook did not block the commit" }
+          git rev-parse --verify -q HEAD
+          if ($LASTEXITCODE -eq 0) { throw "a commit was created" }
+          Write-Host "Blocked as expected."
