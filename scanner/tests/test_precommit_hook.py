@@ -102,7 +102,9 @@ def test_suppressions_come_from_head_not_the_index(repo):
 def test_installer_copies_hook_and_protects_foreign_hooks(repo):
     r = subprocess.run([BASH or _bash(), str(INSTALL)], cwd=repo, capture_output=True, text=True)
     dst = repo / ".git" / "hooks" / "pre-commit"
-    assert r.returncode == 0 and dst.exists() and dst.stat().st_mode & stat.S_IXUSR
+    assert r.returncode == 0 and dst.exists()
+    if os.name != "nt":  # Windows has no execute bit; Git for Windows runs the hook anyway
+        assert dst.stat().st_mode & stat.S_IXUSR
     dst.write_text("#!/bin/sh\necho mine\n")
     assert subprocess.run([BASH or _bash(), str(INSTALL)], cwd=repo, capture_output=True, text=True).returncode == 1
     assert dst.read_text().startswith("#!/bin/sh\necho mine")
