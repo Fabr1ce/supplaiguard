@@ -65,7 +65,7 @@ def test_extra_text_such_as_a_commit_message_is_checked(tmp_path):
 
 
 def test_benign_prose_adds_no_injection_finding(tmp_path):
-    (tmp_path / "README.md").write_text("\n\n".join(CORPUS["benign_texts"]))
+    (tmp_path / "README.md").write_text("\n\n".join(CORPUS["benign_texts"]), encoding="utf-8")
     assert inj(scan(tmp_path)) == []
 
 
