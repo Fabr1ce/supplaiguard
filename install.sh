@@ -64,13 +64,13 @@ done
 # Deterministic scanner the threat-analysis and verification agents run first
 run mkdir -p "$SG_DST/scanner"
 # sg_scan.py imports its stdlib-only sibling modules, so they travel with it.
-for m in sg_scan.py sg_guard.py github_fetch.py; do
+for m in sg_scan.py sg_guard.py github_fetch.py fix_gate.py kiro_credits.py; do
   run cp -f "$SRC/scanner/$m" "$SG_DST/scanner/$m"
 done
 
 # Git and Kiro commit hooks (the hook is only installed into a repository when --git-hook is given)
 run mkdir -p "$SG_DST/hooks"
-for h in pre-commit kiro-commit-gate.sh install-git-hook.sh; do
+for h in pre-commit kiro-commit-gate.sh install-git-hook.sh sg-fix-branch.sh; do
   run cp -f "$SRC/hooks/$h" "$SG_DST/hooks/$h"
 done
 

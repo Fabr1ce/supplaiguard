@@ -82,7 +82,7 @@ export default function Playground() {
       <section className="pt-6 text-center">
         <img src={`${import.meta.env.BASE_URL}banner.gif`} width={800} height={400} alt="SupplAIGuard: a stitched green and purple ghost-shield inside a five-step loop" className="mx-auto mb-6 h-auto w-full max-w-[760px] rounded-2xl" />
         <p className="text-sm text-green">SupplAIGuard Security Playground</p>
-        <p className="mt-1 text-lg font-medium text-ink">Autonomous security for AI-native applications</p>
+        <p className="mt-1 text-lg font-medium text-ink">Kiro-powered autonomous security for AI-native applications</p>
         <motion.h1 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto mt-2 max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
           Watch <span className="shimmer">Kiro</span> find vulnerabilities and <span className="shimmer">fix them</span>
         </motion.h1>
