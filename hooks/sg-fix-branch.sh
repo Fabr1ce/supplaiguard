@@ -52,6 +52,12 @@ src, dst = sys.argv[1:3]
 open(dst, "w", encoding="utf-8").write(sg_guard.wrap_untrusted(open(src, encoding="utf-8", errors="replace").read()))
 PY
 
+# Kiro rewrites old-format agent configs it loads and leaves *.json.bak next to them. That rewrite is not the agent's fix,
+# so apply it to both copies first (offline, no credits, no backups); the gate then sees only the agent's own edits.
+for d in "$orig/.kiro/agents" "$work/.kiro/agents"; do
+  [ -d "$d" ] && { kiro-cli agent upgrade --no-backup "$(winpath "$d")" >/dev/null 2>&1 || say "could not pre-upgrade $d"; }
+done
+
 # The agent must not change the real repository. Remember its state to check afterwards.
 state() { { git -C "$root" status --porcelain=v1 --untracked-files=all; git -C "$root" diff; git -C "$root" diff --cached; } | git hash-object --stdin; }
 before_state="$(state)"
@@ -82,6 +88,9 @@ fi
 
 # Undo the copy's own changes before the gate: the findings file, the MCP rename and the removed hooks.
 rm -f "$work/findings.untrusted.txt"
+for b in "$work"/.kiro/agents/*.json.bak; do  # a backup Kiro left anyway is not a proposed change
+  [ -e "$b" ] && [ ! -e "$orig/.kiro/agents/$(basename "$b")" ] && rm -f "$b"
+done
 find "$work" -type f \( -name 'mcp.json.disabled' -o -name '.mcp.json.disabled' \) -exec sh -c 'mv "$1" "${1%.disabled}"' _ {} \;
 [ -d "$orig/.kiro/hooks" ] && mkdir -p "$work/.kiro" && cp -R "$orig/.kiro/hooks" "$work/.kiro/hooks"
 

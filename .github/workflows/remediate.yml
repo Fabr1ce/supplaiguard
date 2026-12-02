@@ -222,6 +222,12 @@ jobs:
         run: |
           set -uo pipefail
           export PATH="$HOME/.local/bin:$PATH"
+          # Kiro rewrites old-format agent configs it loads to the universal format and leaves *.json.bak next to them. That rewrite
+          # is not the agent's fix, so apply it to BOTH copies first (offline, no credits, no backups): the gate then sees only
+          # the agent's own edits.
+          for d in "$RUNNER_TEMP/orig/.kiro/agents" "$RUNNER_TEMP/work/.kiro/agents"; do
+            if [ -d "$d" ]; then kiro-cli agent upgrade --no-backup "$d" > /dev/null || echo "::warning::could not pre-upgrade $d"; fi
+          done
           cd "$RUNNER_TEMP/work"
           if [ "$ALLOW_MAJOR" = "true" ]; then
             major='Major version bumps are allowed when they are the smallest version that clears a finding; list each on a line starting with NEEDS APPROVAL: so the reviewer sees it.'
@@ -249,6 +255,11 @@ jobs:
           set -uo pipefail
           # The wrapped findings file is the workflow's input to the agent, not a proposed change.
           rm -f "$RUNNER_TEMP/work/findings.untrusted.txt"
+          # Defensive: a backup Kiro left despite the pre-upgrade is not a proposed change. Only *.json.bak under .kiro/agents
+          # that the original did not have is removed; anything else still goes to the gate.
+          for b in "$RUNNER_TEMP/work"/.kiro/agents/*.json.bak; do
+            [ -e "$b" ] && [ ! -e "$RUNNER_TEMP/orig/.kiro/agents/$(basename "$b")" ] && rm -f "$b"
+          done
           code=0
           python "$RUNNER_TEMP/sg/scanner/fix_gate.py" "$RUNNER_TEMP/orig" "$RUNNER_TEMP/work" > "$RUNNER_TEMP/out/gate.json" || code=$?
           cat "$RUNNER_TEMP/out/gate.json"

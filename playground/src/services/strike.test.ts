@@ -22,7 +22,7 @@ describe("strike", () => {
 });
 
 describe("demo order", () => {
-  it("lists Ledgerlight first", () => {
-    expect((demos as { id: string }[])[0].id).toBe("ledgerlight");
+  it("lists Ledgerlight fourth", () => {
+    expect((demos as { id: string }[])[3].id).toBe("ledgerlight");
   });
 });

@@ -79,7 +79,7 @@ def main() -> None:
         demos.append({"id": demo_id, "name": name, "description": desc,
                       "categories": [CATEGORY[t] for t in types], "bySeverity": sev,
                       "scannerVersion": raw.get("scanner_version", ""), "findings": findings})
-    demos[:0] = PRIVATE_DEMOS  # the private demo is listed first
+    demos[3:3] = PRIVATE_DEMOS  # the private demo is listed fourth
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(demos, indent=2, ensure_ascii=False) + "\n")
     print(f"wrote {OUT.relative_to(ROOT)}: " + ", ".join(f"{d['id']}={len(d['findings'])}" for d in demos if "findings" in d))

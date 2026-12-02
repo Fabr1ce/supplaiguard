@@ -33,7 +33,7 @@ sys.exit(1 if findings else 0)
 
 def fake_kiro(bindir: Path, body: str) -> None:
     k = bindir / "kiro-cli"
-    k.write_text("#!/bin/sh\n" + body + "\n"
+    k.write_text("#!/bin/sh\n[ \"$1\" = agent ] && { echo \"$@\" >> agent_calls.log; exit 0; }\n" + body + "\n"
                  "printf '%s\\n' '{\"type\":\"metadata\",\"data\":{\"meteringUsage\":[{\"value\":0.5,\"unit\":\"credit\"}]}}'\n"
                  "printf '%s\\n' '{\"type\":\"runFinished\",\"data\":{\"finalText\":\"Bumped lodash.\\nNEEDS HUMAN: none\"}}'\n")
     k.chmod(0o755)
@@ -137,3 +137,18 @@ def test_a_shadowing_agent_in_the_repository_stops_the_fix(setup):
     r = run_hook(repo, env)
     assert r.returncode == 1 and not fix_branches(repo) and not (repo.parent / "kiro_ran").exists()
     assert "shadow" in r.stderr
+
+
+def test_a_backup_kiro_leaves_next_to_an_agent_is_dropped_not_proposed(setup):
+    repo, bindir, env = setup
+    (repo / ".kiro" / "agents").mkdir(parents=True)
+    (repo / ".kiro" / "agents" / "helper.json").write_text('{"name": "helper", "tools": ["read"]}')
+    git(repo, "add", "-A")
+    fake_kiro(bindir, "cp .kiro/agents/helper.json .kiro/agents/helper.json.bak; "
+                      """sed 's/4.17.4/4.17.21", "fixed": "yes/' package.json > p.tmp && mv p.tmp package.json""")
+    r = run_hook(repo, env)
+    assert r.returncode == 1, r.stdout + r.stderr
+    [branch] = fix_branches(repo)
+    files = git(repo, "ls-tree", "-r", "--name-only", branch).stdout.split()
+    assert ".kiro/agents/helper.json.bak" not in files
+    assert git(repo, "diff", "--name-only", f"{branch}~1", branch).stdout.split() == ["package.json"]
