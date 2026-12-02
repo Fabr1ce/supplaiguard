@@ -21,6 +21,24 @@ def scan(findings, errors=()):
     return {"repository": "acme/private-repo", "scanner_version": "0.2.0", "findings": findings, "errors": list(errors)}
 
 
+def test_fixed_in_one_place_counts_while_the_same_package_stays_open_elsewhere():
+    # PR #29: lodash was fixed in one demo but stayed vulnerable in another. Matching without the file said "no_change".
+    def dep(src, ver="4.17.4"):
+        return {**finding(None, ftype="vulnerable_dependency", comp="lodash"), "source": src, "current_version": ver}
+    before = scan([dep("demo/a/package-lock.json"), dep("demo/b/package-lock.json", "4.17.20")])
+    after = scan([dep("demo/b/package-lock.json", "4.17.20")])
+    r = er.build_report(before, after, today="2026-12-02")
+    assert r["outcome"] == "fixed"
+    assert r["fixed"] == [{"rule_id": "vulnerable_dependency", "severity": "high", "count": 1}]
+    assert "demo/" not in json.dumps(r)  # the path is only used for matching
+
+
+def test_duplicate_findings_are_counted_not_collapsed():
+    same = finding("MCP-005")
+    r = er.build_report(scan([same, dict(same)]), scan([same]), today="2026-12-02")
+    assert r["outcome"] == "fixed" and r["fixed"][0]["count"] == 1 and r["remaining"][0]["count"] == 1
+
+
 def test_fixed_findings_are_those_gone_after_a_complete_scan():
     before = scan([finding("MCP-001"), finding("MCP-003", sev="medium")])
     after = scan([finding("MCP-003", sev="medium")])
