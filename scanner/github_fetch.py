@@ -162,8 +162,9 @@ def _tree_size(path: Path) -> int:
 
 def _kill_group(proc: subprocess.Popen) -> None:
     try:
-        os.killpg(proc.pid, signal.SIGKILL)
-    except (ProcessLookupError, PermissionError, OSError):
+        # Windows has no process groups or SIGKILL; fall through to proc.kill() there.
+        os.killpg(proc.pid, signal.SIGKILL)  # type: ignore[attr-defined]
+    except (AttributeError, ProcessLookupError, PermissionError, OSError):
         with contextlib.suppress(Exception):
             proc.kill()
     with contextlib.suppress(Exception):
@@ -247,7 +248,7 @@ def fetch_repo(
                 _kill_group(proc)
             raise
         if proc.returncode != 0:
-            text = errfile.read_text(errors="replace")[:4000]
+            text = errfile.read_text(encoding="utf-8", errors="replace")[:4000]
             raise FetchError(_map_stderr(text), text)
         if _tree_size(dest) > max_bytes:
             raise FetchError("too_large", f"clone exceeded {max_bytes} bytes")
@@ -262,7 +263,8 @@ def fetch_repo(
 def scan_workspace(keep: bool = False) -> Iterator[Path]:
     """Private (0700) temp dir, removed on exit, exception, SIGINT and SIGTERM unless keep=True."""
     path = Path(tempfile.mkdtemp(prefix="sg-"))
-    if (os.stat(path).st_mode & 0o777) != 0o700:
+    # POSIX permission bits do not exist on Windows; the per-user temp directory is already private there.
+    if os.name != "nt" and (os.stat(path).st_mode & 0o777) != 0o700:
         os.chmod(path, 0o700)
         if (os.stat(path).st_mode & 0o777) != 0o700:
             shutil.rmtree(path, ignore_errors=True)

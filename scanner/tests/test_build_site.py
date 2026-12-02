@@ -1,6 +1,7 @@
 """Static results site for GitHub Pages: escapes untrusted text, never implies a missing result."""
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -60,6 +61,7 @@ def test_failed_triage_is_labelled_failed(tmp_path):
     assert "failed (exit 1)" in (out / "index.html").read_text().lower()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows cannot create these directory names, so the attack does not exist there")
 def test_unsafe_demo_names_are_skipped(tmp_path):
     src, out = tmp_path / "in", tmp_path / "site"
     make_demo(src, "ok")

@@ -96,9 +96,9 @@ class Scan:
 
 def rel(scan: Scan, p: Path) -> str:
     try:
-        return str(p.relative_to(scan.repo))
+        return p.relative_to(scan.repo).as_posix()  # forward slashes on every OS, so findings, suppressions and Learn keys match
     except ValueError:
-        return str(p)
+        return p.as_posix()
 
 
 def read_capped(p: Path, root: Path | None = None, errors: str = "strict") -> str:
@@ -109,7 +109,7 @@ def read_capped(p: Path, root: Path | None = None, errors: str = "strict") -> st
             raise OSError("path resolves outside the repository")
     if p.stat().st_size > MAX_FILE_BYTES:
         raise OSError(f"file larger than {MAX_FILE_BYTES} bytes")
-    return p.read_text(errors=errors)
+    return p.read_text(encoding="utf-8", errors=errors)
 
 
 def load_json(scan: Scan, p: Path, stage: str):
@@ -640,7 +640,7 @@ def load_suppressions(path: Path) -> tuple[list[dict], list[dict]]:
         errors.append({"source": str(path), "stage": "suppressions", "message": msg})
 
     try:
-        data = json.loads(Path(path).read_text())
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         err(f"cannot read suppressions file: {e}")
         return [], errors
@@ -971,7 +971,7 @@ def read_history(path: Path) -> tuple[list[dict], int]:
     if not path.is_file():
         return [], 0
     records, skipped = [], 0
-    for line in path.read_text(errors="replace").split("\n"):
+    for line in path.read_text(encoding="utf-8", errors="replace").split("\n"):
         if not line.strip():
             continue
         try:
@@ -1035,6 +1035,10 @@ def render_learn(s: dict) -> str:
 
 # ---------------------------------------------------------------- main
 def main() -> int:
+    # Reports contain arrows and ellipses; a Windows console or pipe may default to a legacy code page.
+    for _s in (sys.stdout, sys.stderr):
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("repo", nargs="?", default=None, help="local directory to scan (default: .)")
     ap.add_argument("--github", metavar="REF", help="scan a public GitHub repo: OWNER/REPO or https://github.com/OWNER/REPO "
@@ -1119,16 +1123,16 @@ def main() -> int:
             prior, _ = read_history(path)
             rec = history_record(out, prior, a.phase, *((branch, commit) if a.github is not None else git_info(local)))
             path.parent.mkdir(parents=True, exist_ok=True)
-            with path.open("a") as fh:
+            with path.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(rec, separators=(",", ":")) + "\n")
         except OSError as e:  # advisory: the scan result and exit code stand (R21.5)
             print(f"sg_scan: could not write history to {path}: {e}", file=sys.stderr)
     if a.out_dir:
         d = Path(a.out_dir)
         d.mkdir(parents=True, exist_ok=True)
-        (d / "findings.json").write_text(json.dumps(out, indent=2))
-        (d / "summary.md").write_text(render_md(out))
-        (d / "report.html").write_text(render_html(out))
+        (d / "findings.json").write_text(json.dumps(out, indent=2), encoding="utf-8")
+        (d / "summary.md").write_text(render_md(out), encoding="utf-8")
+        (d / "report.html").write_text(render_html(out), encoding="utf-8")
     fmt = a.format if a.format != "auto" else ("text" if sys.stdout.isatty() else "json")
     if fmt == "text":
         color = sys.stdout.isatty() and "NO_COLOR" not in os.environ

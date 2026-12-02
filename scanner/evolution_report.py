@@ -59,7 +59,7 @@ def main(argv: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 2
     try:
-        before, after = (json.loads(Path(p).read_text()) for p in argv[1:])
+        before, after = (json.loads(Path(p).read_text(encoding="utf-8")) for p in argv[1:])
         print(json.dumps(build_report(before, after), indent=2))
     except (OSError, ValueError) as e:
         print(f"evolution_report: {e}", file=sys.stderr)

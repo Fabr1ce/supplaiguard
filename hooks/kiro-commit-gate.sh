@@ -6,7 +6,14 @@
 # Limit: `git commit -a` stages at commit time, so files not yet staged are not part of the scan.
 set -uo pipefail
 input="$(cat)"
-is_commit="$(printf '%s' "$input" | python3 -c '
+py=""
+for c in python3 python py; do
+  command -v "$c" >/dev/null 2>&1 || continue
+  if [ "$c" = py ]; then "$c" -3 -c 'import sys' >/dev/null 2>&1 && { py="py -3"; break; }
+  else "$c" -c 'import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)' >/dev/null 2>&1 && { py="$c"; break; }; fi
+done
+[ -n "$py" ] || { echo "SupplAIGuard: Python 3 not found; commit not scanned." >&2; exit 0; }
+is_commit="$(printf '%s' "$input" | $py -c '
 import json, re, sys
 try:
     cmd = (json.load(sys.stdin).get("tool_input") or {}).get("command", "")

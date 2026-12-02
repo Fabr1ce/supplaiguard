@@ -40,7 +40,17 @@ if [ -z "$scanner" ] || [ ! -f "$scanner" ]; then
   echo "SupplAIGuard: scanner not found. Run ./install.sh from the SupplAIGuard checkout, or set SUPPLAIGUARD_SCANNER." >&2
   exit 2
 fi
-py="$(command -v python3 || command -v python)" || { echo "SupplAIGuard: python3 not found." >&2; exit 2; }
+# Python 3 under any of its names. On Windows `python3` is often a Microsoft Store stub that opens the Store, so each
+# candidate has to actually run.
+py=""
+for c in python3 python py; do
+  command -v "$c" >/dev/null 2>&1 || continue
+  if [ "$c" = py ]; then "$c" -3 -c 'import sys' >/dev/null 2>&1 && { py="py -3"; break; }
+  else "$c" -c 'import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)' >/dev/null 2>&1 && { py="$c"; break; }; fi
+done
+[ -n "$py" ] || { echo "SupplAIGuard: Python 3 not found (tried python3, python, py)." >&2; exit 2; }
+# Git for Windows runs this hook in Git Bash (MSYS paths like /tmp/x), but a native Windows Python needs C:/... paths.
+winpath() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
 
 fail_on="${SUPPLAIGUARD_FAIL_ON:-high}"
 case "$fail_on" in low|medium|high|critical) ;; *) echo "SupplAIGuard: bad SUPPLAIGUARD_FAIL_ON '$fail_on'" >&2; exit 2 ;; esac
@@ -49,16 +59,16 @@ snap="$(mktemp -d)" || exit 2
 trap 'rm -rf "$snap"' EXIT
 git checkout-index -a --prefix="$snap/" || { echo "SupplAIGuard: could not snapshot the staged files." >&2; exit 2; }
 
-args=("$snap" --environment local --fail-on "$fail_on" --format text)
+args=("$(winpath "$snap")" --environment local --fail-on "$fail_on" --format text)
 # Suppressions come from the committed version (HEAD), as in CI, so a commit cannot hide its own findings.
 if git cat-file -e HEAD:.supplaiguard/suppressions.json 2>/dev/null; then
-  git show HEAD:.supplaiguard/suppressions.json > "$snap/.sg-suppressions.json" && args+=(--suppressions "$snap/.sg-suppressions.json")
+  git show HEAD:.supplaiguard/suppressions.json > "$snap/.sg-suppressions.json" && args+=(--suppressions "$(winpath "$snap/.sg-suppressions.json")")
 fi
 # Local Learn history (gitignored) so repeated scans show what is new, fixed or returning.
-mkdir -p "$root/.supplaiguard" && args+=(--history "$root/.supplaiguard/history.jsonl")
+mkdir -p "$root/.supplaiguard" && args+=(--history "$(winpath "$root/.supplaiguard/history.jsonl")")
 
 echo "SupplAIGuard: scanning the staged files (fail on $fail_on or above)..."
-"$py" "$scanner" "${args[@]}"
+$py "$(winpath "$scanner")" "${args[@]}"
 code=$?
 case "$code" in
   0) echo "SupplAIGuard: clean." ;;
@@ -79,7 +89,8 @@ if [ "$code" -eq 0 ] && [ "$full" = "1" ]; then
     echo "SupplAIGuard: running the full SupplAIGuard scan with Kiro (uses credits; Ctrl-C skips it)..."
     t="${SUPPLAIGUARD_FULL_TIMEOUT:-300}"
     run_full() { kiro-cli chat --agent supplaiguard-coordinator --no-interactive "Run a full SupplAIGuard scan."; }
-    if command -v timeout >/dev/null 2>&1; then timeout "$t" bash -c "$(declare -f run_full); run_full"; else run_full; fi
+    # GNU timeout only: the Windows timeout.exe waits for a key press instead of limiting a command.
+    if timeout --version 2>&1 | grep -q GNU; then timeout "$t" bash -c "$(declare -f run_full); run_full"; else run_full; fi
     fc=$?
     [ "$fc" -ne 0 ] && echo "SupplAIGuard: the full scan did not finish (exit $fc). The deterministic scan passed, so the commit goes ahead." >&2
   fi

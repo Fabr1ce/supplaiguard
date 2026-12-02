@@ -531,7 +531,7 @@ def test_garbage_history_lines_are_skipped_and_counted(tmp_path_factory, lines):
     p = tmp_path_factory.mktemp("h") / "history.jsonl"
     good = record(hist([fake_finding(1)]))
     lines = [" ".join(l.splitlines()) for l in lines]  # splitlines() also breaks on \r, \x0b, \x1c...
-    p.write_text("\n".join([json.dumps(good), *lines]) + "\n")
+    p.write_text("\n".join([json.dumps(good), *lines]) + "\n", encoding="utf-8")
     records, skipped = sg_scan.read_history(p)
     assert records == [good]
     assert skipped == sum(1 for l in lines if l.strip())

@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "supplaiguard-scan-before-commit",
+      "description": "Windows: before a Kiro agent runs `git commit`, scan the staged files with SupplAIGuard and block the commit on findings or an incomplete scan. Uses Git for Windows' bash, because plain `bash` can be the WSL launcher.",
+      "trigger": "PreToolUse",
+      "matcher": "^(execute_bash|shell|execute_powershell|powershell)$",
+      "timeout": 120,
+      "action": {
+        "type": "command",
+        "command": "\"C:\\Program Files\\Git\\bin\\bash.exe\" ~/.kiro/supplaiguard/hooks/kiro-commit-gate.sh"
+      }
+    }
+  ]
+}

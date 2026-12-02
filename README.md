@@ -210,6 +210,23 @@ file, and a finding counts as resolved only after verification re-checks it.
 Re-run `./install.sh` after editing anything under `.kiro/`. Remove everything with
 `./install.sh --uninstall`.
 
+**On Windows** (PowerShell 5.1 or 7, with [Git for Windows](https://git-scm.com/download/win) and Python 3), install
+Kiro CLI with `irm 'https://cli.kiro.dev/install.ps1' | iex`, then:
+
+```powershell
+.\install.ps1 -DryRun      # preview
+.\install.ps1              # same layout as install.sh, under %USERPROFILE%\.kiro
+.\install.ps1 -GitHook C:\src\my-repo [-FullScan]   # optional pre-commit hook
+.\install.ps1 -Uninstall
+```
+
+If PowerShell refuses to run the script, allow it for this session only:
+`Set-ExecutionPolicy -Scope Process Bypass`. The pre-commit hook is a bash script that Git for Windows runs with its own
+bash, so no WSL is needed. The `windows.yml` workflow runs the scanner tests, the installer and the hook on a Windows
+runner. Not checked there: a real `kiro-cli` on Windows, because the runner has no Kiro login. The agents' shell rules
+allow the scanner only as `python3 ...`, and on Windows `python3` is often a Microsoft Store stub. The installer warns
+when that is the case.
+
 > Status: the scanner and the global install are working. Wiring the scanner into the
 > agents' analysis step, the GitHub Actions workflow and the CI evolution loop are in
 > progress; see `.kiro/specs/supplaiguard/tasks.md`.

@@ -14,6 +14,7 @@ import github_fetch  # noqa: E402
 from github_fetch import FetchError, GithubRef, fetch_repo, scan_workspace  # noqa: E402
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
+POSIX_ONLY = "POSIX behaviour: Windows has no SIGTERM delivery to self, sh shims, 0700 modes or unprivileged symlinks"
 
 REF = GithubRef("o", "r")
 IDENT = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "protocol.file.allow=always",
@@ -88,6 +89,7 @@ def test_missing_repo_not_found(tmp_path):
     assert e.value.code == "not_found"
 
 
+@pytest.mark.skipif(os.name == "nt", reason=POSIX_ONLY)
 def test_timeout_kills_process(tmp_path, monkeypatch):
     shim = tmp_path / "bin"
     shim.mkdir()
@@ -135,6 +137,7 @@ def test_hook_and_submodule_not_run(bare, tmp_path):
     assert not (r.path / ".git" / "hooks" / "post-checkout").exists()
 
 
+@pytest.mark.skipif(os.name == "nt", reason=POSIX_ONLY)
 def test_symlink_not_followed(bare, tmp_path):
     url, _, _ = bare
     (tmp_path / "w").mkdir()
@@ -169,6 +172,7 @@ def test_error_message_is_sanitized():
     assert len(str(e)) < 400
 
 
+@pytest.mark.skipif(os.name == "nt", reason=POSIX_ONLY)
 def test_workspace_cleanup_and_mode():
     with scan_workspace() as p:
         assert stat.S_IMODE(os.stat(p).st_mode) == 0o700
@@ -183,6 +187,7 @@ def test_workspace_cleanup_on_exception():
     assert not p.exists()
 
 
+@pytest.mark.skipif(os.name == "nt", reason=POSIX_ONLY)  # os.kill(SIGTERM) terminates the whole process on Windows
 def test_workspace_cleanup_on_signal():
     prev = signal.getsignal(signal.SIGTERM)
     with pytest.raises(SystemExit):

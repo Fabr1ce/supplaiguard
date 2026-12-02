@@ -7,6 +7,21 @@ from pathlib import Path
 import pytest
 
 HOOK = Path(__file__).resolve().parents[2] / "hooks" / "pre-commit"
+
+
+def _bash() -> str:
+    """The bash that git uses. On Windows, plain `bash` can be the WSL launcher, so take Git for Windows' own bash."""
+    if os.name != "nt":
+        return "bash"
+    out = subprocess.run(["git", "--exec-path"], capture_output=True, text=True).stdout.strip()
+    root = Path(out).parents[2]  # <git>/mingw64/libexec/git-core -> <git>
+    for c in (root / "bin" / "bash.exe", root / "usr" / "bin" / "bash.exe"):
+        if c.is_file():
+            return str(c)
+    pytest.skip("Git Bash not found")
+
+
+BASH = _bash() if os.name != "nt" else None
 INSTALL = Path(__file__).resolve().parents[2] / "hooks" / "install-git-hook.sh"
 
 
@@ -25,13 +40,13 @@ def repo(tmp_path):
 def fake_scanner(tmp_path, code):
     p = tmp_path.parent / f"fake_{tmp_path.name}_{code}.py"
     p.write_text(f"import sys, pathlib\npathlib.Path(sys.argv[1], '..').resolve()\n"
-                 f"open({str(tmp_path / 'called')!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\nsys.exit({code})\n")
+                 f"open({(tmp_path / 'called').as_posix()!r}, 'a', encoding='utf-8').write(' '.join(sys.argv[1:]) + '\\n')\nsys.exit({code})\n")
     return p
 
 
 def run_hook(repo, scanner, **env):
     e = {**os.environ, "SUPPLAIGUARD_SCANNER": str(scanner), "HOME": str(repo.parent), **env}
-    return subprocess.run(["bash", str(HOOK)], cwd=repo, capture_output=True, text=True, env=e)
+    return subprocess.run([BASH or _bash(), str(HOOK)], cwd=repo, capture_output=True, text=True, env=e)
 
 
 def stage(repo, name, text="{}"):
@@ -85,13 +100,15 @@ def test_suppressions_come_from_head_not_the_index(repo):
 
 
 def test_installer_copies_hook_and_protects_foreign_hooks(repo):
-    r = subprocess.run(["bash", str(INSTALL)], cwd=repo, capture_output=True, text=True)
+    r = subprocess.run([BASH or _bash(), str(INSTALL)], cwd=repo, capture_output=True, text=True)
     dst = repo / ".git" / "hooks" / "pre-commit"
-    assert r.returncode == 0 and dst.exists() and dst.stat().st_mode & stat.S_IXUSR
+    assert r.returncode == 0 and dst.exists()
+    if os.name != "nt":  # Windows has no execute bit; Git for Windows runs the hook anyway
+        assert dst.stat().st_mode & stat.S_IXUSR
     dst.write_text("#!/bin/sh\necho mine\n")
-    assert subprocess.run(["bash", str(INSTALL)], cwd=repo, capture_output=True, text=True).returncode == 1
+    assert subprocess.run([BASH or _bash(), str(INSTALL)], cwd=repo, capture_output=True, text=True).returncode == 1
     assert dst.read_text().startswith("#!/bin/sh\necho mine")
-    assert subprocess.run(["bash", str(INSTALL), "--force"], cwd=repo, capture_output=True, text=True).returncode == 0
+    assert subprocess.run([BASH or _bash(), str(INSTALL), "--force"], cwd=repo, capture_output=True, text=True).returncode == 0
 
 
 def test_scan_all_setting_scans_any_change(repo):
@@ -107,7 +124,7 @@ def fake_kiro(tmp_path, code=0):
     d = tmp_path.parent / f"bin_{tmp_path.name}_{code}"
     d.mkdir(exist_ok=True)
     k = d / "kiro-cli"
-    k.write_text(f"#!/bin/sh\necho \"$@\" >> {tmp_path / 'kiro_called'}\nexit {code}\n")
+    k.write_text(f"#!/bin/sh\necho \"$@\" >> '{(tmp_path / 'kiro_called').as_posix()}'\nexit {code}\n", newline="\n")
     k.chmod(0o755)
     return str(d) + os.pathsep + os.environ["PATH"]
 
@@ -139,7 +156,7 @@ GATE = HOOK.parent / "kiro-commit-gate.sh"
 def gate(repo, command, scanner_code, tool="execute_bash"):
     import json
     e = {**os.environ, "SUPPLAIGUARD_SCANNER": str(fake_scanner(repo, scanner_code)), "HOME": str(repo.parent)}
-    return subprocess.run(["bash", str(GATE)], cwd=repo, input=json.dumps({"tool_name": tool, "tool_input": {"command": command}}), capture_output=True, text=True, env=e)
+    return subprocess.run([BASH or _bash(), str(GATE)], cwd=repo, input=json.dumps({"tool_name": tool, "tool_input": {"command": command}}), capture_output=True, text=True, env=e)
 
 
 def test_kiro_gate_blocks_real_commits_only(repo):
