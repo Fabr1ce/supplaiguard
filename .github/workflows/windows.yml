@@ -78,14 +78,11 @@ jobs:
           '{"mcpServers":{"x":{"command":"npx","args":["-y","pkg@latest"],"autoApprove":["*"]}}}' | Set-Content -Encoding utf8 .kiro\settings\mcp.json
           git add -A
           $env:SUPPLAIGUARD_SCANNER = "$env:GITHUB_WORKSPACE\scanner\sg_scan.py"
-          # Diagnostics: the hook's first bytes, a direct run under Git Bash, and git's own trace of the hook call.
-          $hook = (git rev-parse --git-path hooks/pre-commit).Trim()
-          Write-Host "hook: $hook  first bytes: $(([IO.File]::ReadAllBytes($hook) | Select-Object -First 24) -join ' ')"
-          & "C:\Program Files\Git\bin\bash.exe" $hook; Write-Host "direct run exit: $LASTEXITCODE"
-          $env:GIT_TRACE = "1"
+          # The hook must be in THIS repository (a relative-path bug once put it in the current process directory instead).
+          if (-not (Test-Path -LiteralPath (Join-Path $repo ".git\hooks\pre-commit"))) { throw "hook not installed in the test repository" }
+          if (Test-Path -LiteralPath (Join-Path $env:GITHUB_WORKSPACE ".git\hooks\pre-commit")) { throw "hook was written into the SupplAIGuard checkout" }
           git commit -q -m "should be blocked"
           $commitExit = $LASTEXITCODE
-          Remove-Item Env:GIT_TRACE
           if ($commitExit -eq 0) { throw "the hook did not block the commit" }
           git rev-parse --verify -q HEAD
           if ($LASTEXITCODE -eq 0) { throw "a commit was created" }

@@ -16,6 +16,10 @@ $src = Join-Path $PSScriptRoot "pre-commit"
 git rev-parse --git-dir *> $null
 if ($LASTEXITCODE -ne 0) { Write-Error "Run this inside a git repository."; exit 2 }
 $hooksDir = (git rev-parse --git-path hooks).Trim()
+# git returns a path relative to the current location, and .NET file calls resolve relative paths against the process's
+# start directory, not PowerShell's location. Make it absolute, or the hook lands in some other repository.
+if (-not [IO.Path]::IsPathRooted($hooksDir)) { $hooksDir = Join-Path (Get-Location).ProviderPath $hooksDir }
+$hooksDir = [IO.Path]::GetFullPath($hooksDir)
 $dst = Join-Path $hooksDir "pre-commit"
 New-Item -ItemType Directory -Force -Path $hooksDir | Out-Null
 if ((Test-Path -LiteralPath $dst) -and -not $Force -and -not (Select-String -Quiet -LiteralPath $dst -Pattern "SupplAIGuard pre-commit hook")) {
