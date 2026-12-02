@@ -12,11 +12,12 @@ from __future__ import annotations
 import json
 import re
 import sys
+from collections import Counter
 from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from sg_scan import VERSION, _learn_key  # noqa: E402
+from sg_scan import VERSION  # noqa: E402
 
 _ID_BAD = re.compile(r"[^A-Za-z0-9_.-]")
 SEVERITIES = {"critical", "high", "medium", "low"}
@@ -40,18 +41,33 @@ def _tally(findings: list[dict]) -> list[dict]:
     return [{"rule_id": r, "severity": s, "count": n} for (r, s), n in sorted(counts.items())]
 
 
-def _items(scan: dict) -> dict[str, dict]:
-    return {_learn_key(f): f for f in scan.get("findings", []) if isinstance(f, dict)}
+def _match_key(f: dict) -> tuple:
+    # Where the finding is matters: the same package or rule can be open in two places, and fixing one must count.
+    # The source path is used only to match before against after. It never reaches the report.
+    return tuple(str(f.get(k) or "") for k in ("type", "rule_id", "component", "source", "current_version"))
+
+
+def _items(scan: dict) -> list[dict]:
+    return [f for f in scan.get("findings", []) if isinstance(f, dict)]
 
 
 def build_report(before: dict, after: dict, today: str | None = None) -> dict:
     complete = not after.get("errors")
     b, a = _items(before), _items(after)
-    fixed = [b[k] for k in b if k not in a] if complete else []
+    # A multiset difference: two identical findings before and one after means one was fixed.
+    left = Counter(_match_key(f) for f in a)
+    fixed = []
+    for f in b:
+        k = _match_key(f)
+        if left[k]:
+            left[k] -= 1
+        else:
+            fixed.append(f)
+    fixed = fixed if complete else []
     outcome = "unverified" if not complete else "fixed" if fixed else "no_change"
     return {"v": 1, "date": today or date.today().isoformat(), "scanner_version": VERSION,
             "complete": complete, "outcome": outcome,
-            "fixed": _tally(fixed), "remaining": _tally(list(a.values()))}
+            "fixed": _tally(fixed), "remaining": _tally(a)}
 
 
 def main(argv: list[str]) -> int:
