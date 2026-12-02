@@ -2,6 +2,8 @@
 
 This page follows one finding from a scan to a merged fix. Each stage lists who triggers it, the token or credentials it has, and what it produces. For anything marked "never run live", see [Status](status.md).
 
+![End to end flow: local pre-commit hook, then GitHub Actions through a pull request or the Playground, ending in a learn pull request](../assets/e2e-flow.svg)
+
 ```mermaid
 flowchart TD
     local["1 Local scan<br/>developer runs sg_scan.py or the coordinator"]
