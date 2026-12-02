@@ -95,4 +95,19 @@ if [ "$code" -eq 0 ] && [ "$full" = "1" ]; then
     [ "$fc" -ne 0 ] && echo "SupplAIGuard: the full scan did not finish (exit $fc). The deterministic scan passed, so the commit goes ahead." >&2
   fi
 fi
+# Full mode, when the scan found issues: Kiro proposes a fix on a NEW LOCAL BRANCH (no push, no pull request). The commit
+# stays blocked, and your working tree, index and current branch are not changed. See sg-fix-branch.sh.
+if [ "$code" -eq 1 ] && [ "$full" = "1" ]; then
+  fixer="${SUPPLAIGUARD_FIX_SCRIPT:-}"
+  if [ -z "$fixer" ]; then
+    for c in "$(dirname "$scanner")/../hooks/sg-fix-branch.sh" "$HOME/.kiro/supplaiguard/hooks/sg-fix-branch.sh"; do
+      [ -f "$c" ] && { fixer="$c"; break; }
+    done
+  fi
+  if [ -z "$fixer" ]; then
+    echo "SupplAIGuard: full mode is on but sg-fix-branch.sh was not found; re-run the SupplAIGuard installer." >&2
+  else
+    bash "$fixer" "$snap" "$(dirname "$scanner")" "$py"
+  fi
+fi
 exit "$code"
