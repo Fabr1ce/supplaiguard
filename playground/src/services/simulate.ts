@@ -50,7 +50,7 @@ export function simulateExecution(elapsed: number, end = "success", fix = false,
   const jobs: Job[] = raw < 0 ? [] : [build("triage", TRIAGE), ...(fix ? [build("Propose Fix (Draft PR)", FIX)] : []), build("publish", PUBLISH)];
   const over = raw >= total || stop;
   return {
-    launchId, demoId: "vulnerable-ai-app", status: raw < 0 ? "queued" : over ? "completed" : "in_progress",
+    launchId, demoId: "haunted-storyteller", status: raw < 0 ? "queued" : over ? "completed" : "in_progress",
     conclusion: over ? (stop ? (end === "cancelled" ? "cancelled" : "failure") : "success") : null,
     runUrl: null, runId: null, branch: "main", workflow: "demo-triage.yml",
     createdAt: new Date(Date.now() - elapsed * 1000).toISOString(), startedAt: null, completedAt: null, jobs: raw < 0 ? [] : jobs,
