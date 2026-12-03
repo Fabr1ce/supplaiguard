@@ -50,11 +50,18 @@ jobs:
           python-version: "3.15"
 
       - name: Digest of every merged report (deterministic)
+        env:
+          # The learn PR's branch names its report: evolution/report-<run>-<attempt> adds evolution/reports/<run>-<attempt>.json.
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/out"
-          python scanner/learn_digest.py evolution/reports > "$RUNNER_TEMP/out/digest.json"
-          python scanner/learn_digest.py evolution/reports --markdown > "$RUNNER_TEMP/out/digest.md"
+          # Every report, old and new, is totalled. --corpus says which catalog rules already have a regression case in
+          # SupplAIGuard's own demo corpus (scanned offline). --new marks the report this learn PR added.
+          args=(--corpus demo)
+          if [[ "$HEAD_REF" =~ ^evolution/report-([0-9]+-[0-9]+)$ ]]; then args+=(--new "${BASH_REMATCH[1]}.json"); fi
+          python scanner/learn_digest.py evolution/reports "${args[@]}" > "$RUNNER_TEMP/out/digest.json"
+          python scanner/learn_digest.py evolution/reports "${args[@]}" --markdown > "$RUNNER_TEMP/out/digest.md"
           { echo "## Learn digest"; echo; cat "$RUNNER_TEMP/out/digest.md"; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Decide whether the agent can run

@@ -15,7 +15,6 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "playground" / "src" / "data" / "demos.json"
 
 DEMOS = [
-    ("vulnerable-ai-app", "Vulnerable AI App", "demo/vulnerable-ai-app/package.json"),
     ("haunted-storyteller", "Haunted Storyteller", None),
     ("crypt-keeper-mcp", "Crypt Keeper MCP", "demo/crypt-keeper-mcp/package.json"),
     ("seance-gateway", "Séance Gateway", "demo/seance-gateway/package.json"),

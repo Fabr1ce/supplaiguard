@@ -1,6 +1,6 @@
 const SCOPE_TEXT = {
   all: "",
-  public: " Available on the four public demos only.",
+  public: " Available on the public demos only.",
   private: " Available on the private Ledgerlight demo only.",
 } as const;
 
