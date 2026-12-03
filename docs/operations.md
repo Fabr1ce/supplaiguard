@@ -72,8 +72,8 @@ kiro-cli chat --agent supplaiguard-coordinator "Run a full SupplAIGuard scan."
 | `scan.yml` in your repository | Copy `examples/consumer-workflow.yml` and pin `uses:` and `sg-ref` to the same full commit SHA. | Branches and tags are rejected unless `allow-unpinned` is set. |
 | `scan-repo.yml` | Actions > Scan a public GitHub repo > Run workflow (`repo`, `ref`). | Public repositories on github.com only. |
 | `demo-triage.yml` | Actions > Demo triage > Run workflow. Choose a demo and optionally `propose-fix`. | Needs `KIRO_API_KEY` for triage. Publishes Pages. |
-| `remediate.yml` in your repository | Copy `examples/consumer-remediate.yml`, pin both SHAs to a commit that contains `remediate.yml`, add `KIRO_API_KEY`, tick "Allow GitHub Actions to create and approve pull requests". Run it manually, or add it as a `fixes` job after the scan so a push with findings starts it (see Run The Whole Loop). | Opens a draft PR on `supplaiguard/fix-<run id>`. Skips while a fix PR is open and for the push that merges one. Never run live. |
-| `report-fix.yml` | Copy `examples/consumer-report-fix.yml`, pin both SHAs, set `SG_EVOLUTION_OPT_IN`. | Never run live. |
+| `remediate.yml` in your repository | Copy `examples/consumer-remediate.yml`, pin both SHAs to a commit that contains `remediate.yml`, add `KIRO_API_KEY`, tick "Allow GitHub Actions to create and approve pull requests". Run it manually, or add it as a `fixes` job after the scan so a push with findings starts it (see Run The Whole Loop). | Opens a draft PR on `supplaiguard/fix-<run id>`. Skips while a fix PR is open and for the push that merges one. Runs live in Ledgerlight and Nightwatch Ops. |
+| `report-fix.yml` | Copy `examples/consumer-report-fix.yml`, pin both SHAs, set `SG_EVOLUTION_OPT_IN`, and add the App id (secret or variable `SG_APP_ID`) and secret `SG_APP_PRIVATE_KEY`. | Ran live (learn PRs #46, #51). |
 
 The Pages root is the homepage: it leads to the Playground (`/playground/`) and shows the latest `demo-triage.yml` run lower down. The latest run results appear after the first run. Before then the site returns 404.
 
@@ -108,8 +108,8 @@ This is the full sequence, from a push to a merged learn report. People act in s
 4. **Review, approve, merge.** A person reads the draft, marks it ready, **approves** it and merges it. The approval matters: `report-fix.yml` reports nothing without an approving review.
 5. **Scan again.** The merge is a push to `main`, so the scan runs again. This is the check that should pass. The remediation guard sees that this push merged a fix PR and does not start a new round. It also never opens a second fix PR while one is open.
 6. **Learn.** The PR closing as merged runs the consumer's report-fix workflow (`report-fix.yml`). It scans before and after the merge and, if the outcome is `fixed`, opens a learn PR on this repository that adds one sanitized file under `evolution/reports/`.
-7. **Validate.** The SupplAIGuard Steward, a Kiro Crew app in its own repository, checks open learn PRs every 6 hours by code. It needs one added file, the exact report schema, catalogue rule ids and no injection text. It then comments and labels the PR `learn:valid` or `learn:rejected`. It never approves or merges.
-8. **Merge the learn PR.** The maintainer merges valid learn PRs. The Steward's weekly digest shows which rules get fixed and which keep remaining.
+7. **Merge the learn PR.** The maintainer merges it. It adds one sanitized file under `evolution/reports/`.
+8. **Learn.** `learn-review.yml` totals every merged report and the read-only Learner agent proposes changes per rule. On a proposal it opens one issue; the maintainer decides. (A Kiro Crew steward could do steps 7 and 8 on a schedule in the future; it is not needed.)
 
 **One-time setup in the consumer repository**
 
@@ -123,7 +123,7 @@ This is the full sequence, from a push to a merged learn report. People act in s
 | Variable `SG_EVOLUTION_OPT_IN` = `true` | Actions variables | 6 |
 | Secrets `SG_APP_ID`, `SG_APP_PRIVATE_KEY`: a GitHub App installed only on this repository with Contents and Pull requests: write | Actions secrets | 6 |
 
-**One-time setup for step 7:** install the Steward in Kiro Crew, give the Crew gateway a `GITHUB_TOKEN` limited to this repository (Pull requests and Issues: read and write, Contents: read), and resume its `learn-review` schedule. See the Steward's README.
+**One-time setup for step 8:** the repository secret `KIRO_API_KEY`. Without it the digest is still made and the agent step is skipped.
 
 **What can stop the loop**
 
@@ -132,7 +132,7 @@ This is the full sequence, from a push to a merged learn report. People act in s
 - The fix PR is opened with the workflow's own token. GitHub does not start `pull_request` workflows for PRs opened that way, so the PR itself is not scanned. The scan in step 5 covers it after the merge.
 - Tests of the consumer repository are not run by any step.
 
-**Status.** Every piece is covered by tests here. The whole sequence has not run live: no push-triggered fix PR, approved merge, learn PR or Steward verdict has happened on GitHub yet.
+**Status.** Ran live end to end on 2026-12-03: Playground fix run 47040734661 opened fix PR #50, a person approved and merged it, `report-fix.yml` (run 47041758942) opened learn PR #51, it was merged, and `learn-review.yml` (run 47042116590) ran the Learner agent on every merged report.
 
 ### Turn Off Remediation From The Playground
 

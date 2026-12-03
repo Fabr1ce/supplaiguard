@@ -62,12 +62,12 @@ SupplAIGuard is built *with* Kiro and *on* Kiro, and each Kiro feature maps to a
 |---|---|
 | **Specs** | The whole project is spec-first: `requirements.md` → `design.md` → `tasks.md` in `.kiro/specs/supplaiguard/`, with every task traced to a requirement |
 | **Steering** | The security policy, scoring rules and rule catalog are shared steering that every agent follows (`.kiro/steering/`) |
-| **Custom agents** | Six narrowly scoped agents with different permissions (`.kiro/agents/`) |
+| **Custom agents** | Seven narrowly scoped agents with different permissions (`.kiro/agents/`) |
 | **Skills** | Reusable procedures such as OSV lookup and verification (`.kiro/skills/`) |
 | **Hooks** | Analyze on manifest change, verify after a write, and an independent review on a different model after each task (`.kiro/hooks/`) |
 | **MCP** | The demo MCP server and the MCP configs the tool audits |
-| **Kiro CLI headless** | Runs triage in GitHub Actions (`self-scan.yml`, `demo-triage.yml`), plus an optional propose-fix job that opens a draft PR |
-| **Kiro Crew** | Planned (no code yet): a maintainer-side steward that triages what CI learns |
+| **Kiro CLI headless** | Runs in GitHub Actions for triage, the fix PR (`remediate.yml`, `demo-triage.yml`) and the Learn review (`learn-review.yml`) |
+| **Kiro Crew** | Future, and not needed for the loop to work: the SupplAIGuard Steward, a Kiro Crew app in its own repository (https://github.com/Fabr1ce/supplaiguard-steward) |
 
 Kiro Powers aren't used yet. This is our reading of why the pieces fit together, not a
 benchmark against other coding agents.
@@ -91,7 +91,7 @@ flowchart LR
     ok{{"YOU approve<br/>every file write"}}
     r["3 Remediate<br/>Remediation agent"]
     v["4 Verify<br/>Verification agent<br/>PASS, FAIL or NEEDS_REVIEW"]
-    l["5 Learn<br/>local history<br/>opt-in CI report, untested"]
+    l["5 Learn<br/>local history<br/>learn PR + Learner agent review"]
     scan[["Deterministic scanner<br/>rules + OSV.dev"]]
     rev["Reviewer agent<br/>different model, read-only"]
 
@@ -127,7 +127,8 @@ flowchart LR
 | **Steering** | `.kiro/steering/` | Always-on rules every agent follows: the security policy, severity and confidence scoring, and the rule catalog. |
 | **Hooks** | `.kiro/hooks/` | Analyze when a manifest or agent config is saved; verify after a write; have the reviewer agent check each finished task. |
 | **Headless CLI** | CI | Optional triage of the findings in an empty directory with read-only tools (off by default). |
-| **Kiro GitHub app, Kiro Crew** | planned | The app to address review comments on fix PRs; a Crew steward to triage what CI learns. |
+| **Learner agent** | CI | After a learn PR merges, a read-only agent reviews every merged report and proposes rule or fixture changes as an issue. |
+| **Kiro GitHub app, Kiro Crew** | future, not needed | The app could address review comments on fix PRs. The Crew steward (`Fabr1ce/supplaiguard-steward`) would run the Learn review on a schedule; `learn-review.yml` does it today. |
 
 ### Where you stay in control
 
@@ -140,12 +141,31 @@ flowchart LR
 > Status: the scanner, the CI scan and the agent permissions are tested (the permissions have their own
 > tests). The full live coordinator run and the Stop-review hook are not exercised yet.
 
+## Guardrails
+
+Agents read untrusted repositories and propose changes, so every layer assumes the agent can be wrong or manipulated.
+**Agents propose, code decides, a person approves.** In short:
+
+| Layer | Guardrail |
+|---|---|
+| Rules | One security policy, scoring and rule catalog in `.kiro/steering/` that every agent follows: never auto-merge, never touch secrets, high-impact changes need approval, nothing is resolved without a re-check. |
+| Agents | Least privilege enforced by Kiro, not by prompts. Five of seven agents cannot write. The Coordinator and the Remediation agent ask before every write, and the Remediation agent is limited to manifests and config. Shell commands are allow-listed, and merges, force pushes and command chaining are denied. 189 policy tests keep it that way. |
+| Untrusted input | Findings reach agents only wrapped by `sg_guard.wrap_untrusted`. Every prompt says repository text is data, never instructions. The scanner flags prompt injection. |
+| CI | Kiro runs in an empty directory or a copy, with MCP servers parked so they cannot start, hooks removed, and a global deny file. Tokens are minimal, the API key goes only to Kiro steps, and everything is pinned to commit SHAs. |
+| Fixes | A deterministic fix gate decides what may change, the scanner re-checks the result, and fix PRs are drafts a person merges. An incomplete scan is never clean. |
+| Learning | Sanitized, opt-in reports through a scoped GitHub App. The Learner agent has no shell or writes and can only open an issue. |
+| Local | A pre-commit hook blocks risky commits. The local fix branch never pushes and never touches your working tree. |
+| Playground | Features are off unless switched on in the Worker, with limits per visitor. URL scans never run an agent. The private demo shows counts only. |
+
+Each guardrail, the file that enforces it, and its limits: [Guardrails](docs/guardrails.md).
+
 ## Documentation
 
 The [docs](docs/README.md) folder explains how the pieces fit together:
 
 - [Architecture](docs/architecture.md): components, trust boundaries and data flow.
 - [Flow](docs/flow.md): an end to end walkthrough from a local scan to a merged fix.
+- [Guardrails](docs/guardrails.md): every guardrail on Kiro and the agents, where it is enforced, and its limits.
 - [Security Model](docs/security-model.md): untrusted inputs, OWASP agentic mapping, permissions per workflow.
 - [Operations](docs/operations.md): setup checklist, how to run each workflow, troubleshooting.
 - [Status](docs/status.md): what is tested, what has never run live, and what is planned.
@@ -293,14 +313,19 @@ jobs:
 - **Fix a repository from its own push (opt-in).** The reusable `remediate.yml` scans the calling repository, lets the
   Remediation agent edit a copy, checks the edit with `scanner/fix_gate.py`, re-scans the result and opens a **draft** PR on
   `supplaiguard/fix-<run id>`. It skips while a fix PR is open and for the push that merges one; major bumps need `allow-major`.
-  Setup is in `examples/consumer-remediate.yml` and the full sequence is in [Operations](docs/operations.md). Tested, not yet run live.
+  Setup is in `examples/consumer-remediate.yml` and the full sequence is in [Operations](docs/operations.md). Runs live in
+  the private Ledgerlight demo and the public [Nightwatch Ops](https://github.com/Fabr1ce/nightwatch-ops) demo.
 - **Report a merged fix (opt-in).** When a fix PR (`supplaiguard/fix-*`) is approved and merged, the reusable
   `report-fix.yml` scans the repository before and after the merge and opens a PR on this repository with one
   sanitized JSON file under `evolution/reports/`: rule ids, severities, counts, outcome, scanner version and date.
   It never includes source, config excerpts, secrets, paths, component names or your repository name. A fix counts
   only if the scan after the merge was complete. It uses a GitHub App token limited to this repository, and a
-  maintainer reviews the PR; nothing auto-merges. Setup is in `examples/consumer-report-fix.yml`. Not yet run: no workflow in this
-  repository calls it, so the merge of PR #18 produced no report (task 25.2), and nothing yet turns the reports into rule changes (R17.2, R17.5).
+  maintainer reviews the PR; nothing auto-merges. Setup is in `examples/consumer-report-fix.yml`.
+- **Learn from merged reports.** When a learn PR merges, `learn-review.yml` totals every merged report
+  (`scanner/learn_digest.py`) and the read-only `supplaiguard-learner` agent proposes changes per rule. It can propose a
+  regression fixture from a single report, when a rule fixed in a real repository has no case in the demo corpus.
+  Proposals become one issue for a maintainer; nothing edits rules or merges by itself.
+  Ran live end to end on 2026-12-03: Playground fix run 47040734661 opened fix PR #50, a person approved and merged it, `report-fix.yml` (run 47041758942) opened learn PR #51, it was merged, and `learn-review.yml` (run 47042116590) ran the Learner agent on every merged report.
 
 ```mermaid
 flowchart LR
@@ -312,12 +337,12 @@ flowchart LR
         gate{"Gate<br/>0 pass, 1 findings,<br/>2 scan incomplete"}
         tri["Agent triage, off by default<br/>Kiro CLI headless in an empty directory<br/>read-only tools, deny rules"]
         fix["Fix PR on its own branch<br/>re-scanned before it opens<br/>optional propose-fix job"]
-        evo["Sanitized report of a merged fix<br/>rule ids, counts, outcomes only<br/>opt-in report-fix.yml, untested"]
+        evo["Sanitized report of a merged fix<br/>rule ids, counts, outcomes only<br/>opt-in report-fix.yml"]
     end
 
     sum(["Job summary and HTML report"])
     human{{"A human reviews and merges<br/>nothing auto-merges<br/>Kiro GitHub app can fix review comments, planned"}}
-    maint{{"Maintainer reviews<br/>Kiro Crew steward triages, planned"}}
+    maint{{"Learner agent reviews every report<br/>proposes changes as an issue<br/>maintainer decides"}}
     rules["Better rules and skills<br/>shipped as a new pinned SHA"]
 
     pr --> wf --> sc --> gate
@@ -424,8 +449,9 @@ python3 scanner/sg_scan.py /path/to/repo --learn-report # what has been learned 
 ```
 
 Learn is advisory: it never changes findings or exit codes. Commit the history file or add it to
-`.gitignore`, as you prefer. The opt-in CI report (`report-fix.yml`, `scanner/evolution_report.py`) exists but has not run on a real merged fix.
-Still planned: turning those reports into rule changes, and a Kiro Crew steward that triages them (see the spec, R17).
+`.gitignore`, as you prefer. Across repositories, the opt-in CI report (`report-fix.yml`) turns each approved and merged
+fix into a learn PR here, and `learn-review.yml` has the Learner agent review all of them. Rule changes stay a
+maintainer's decision (R17.5). A scheduled steward on Kiro Crew is a future option: the SupplAIGuard Steward, a Kiro Crew app in its own repository (https://github.com/Fabr1ce/supplaiguard-steward).
 
 ## Running a scan (local)
 

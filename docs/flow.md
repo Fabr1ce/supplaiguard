@@ -99,7 +99,7 @@ Without `KIRO_API_KEY` the deterministic scan still runs, the agent step is skip
 
 **Outputs.** The same artifacts as [Demo Triage](#3-demo-triage). The Playground never claims a finished triage is a remediation.
 
-**Status.** The Worker code and its tests exist (`playground/worker/test`). The repository does not show whether a Worker is deployed. A live end to end launch is not recorded in the specs, so treat it as never run live from the repository's evidence.
+**Status.** The Worker is deployed and launches real runs: Playground launches are the `pg-*` runs in Actions, including fix run 47040734661 that started the end-to-end loop.
 
 ## 5 Propose Fix and Draft Pull Request
 
@@ -137,7 +137,7 @@ A person reads the draft, runs the tests, and decides. Nothing in this repositor
 
 **Credentials.** `contents: read` and `pull-requests: read` for the consumer job. The secrets `SG_APP_ID` and `SG_APP_PRIVATE_KEY` for the upstream pull request.
 
-**Status.** Written and tested at the unit level. It has never run live, and this repository has no caller for it (the merge of PR #18 started only `self-scan.yml`), and its expression was just fixed to remove an invalid `split()` call (commit `32c4160`). A test now lints every workflow expression.
+**Status.** Runs live: `self-report-fix.yml` calls it in this repository, and Ledgerlight and Nightwatch Ops call it with a pinned SHA. Learn PRs #46 and #51 were opened by it and merged.
 
 ## Learn
 
@@ -149,6 +149,6 @@ A person reads the draft, runs the tests, and decides. Nothing in this repositor
 2. The `supplaiguard-learner` agent (Kiro CLI headless) reads that digest, wrapped as untrusted data, plus the rule catalog, in an empty directory. It has no shell and no writes. For each rule it chooses KEEP, ADJUST SEVERITY, REWORD GUIDANCE, ADD FIXTURE, INVESTIGATE or NO DATA. With fewer than 5 reports it is told to treat the evidence as thin.
 3. The digest, the agent's review and the Kiro credits used go to the job summary and an artifact. If the agent's decision is `PROPOSE CHANGES`, the workflow opens one issue for the maintainer.
 
-Nothing edits a rule, a skill or code, and nothing merges. A maintainer decides, and any change must keep the scanner tests and the demo corpus passing (R17.5). This is the stand-in for the Kiro Crew steward (`Fabr1ce/supplaiguard-steward`) until that runs on a schedule. Run locally on the first merged report, the agent decided `NO CHANGE` (one report is too thin), for 0.19 credits.
+Nothing edits a rule, a skill or code, and nothing merges. A maintainer decides, and any change must keep the scanner tests and the demo corpus passing (R17.5). A Kiro Crew steward (`Fabr1ce/supplaiguard-steward`) could run this on a schedule in the future; it is not needed. Run locally on the first merged report, the agent decided `NO CHANGE` (one report is too thin), for 0.19 credits.
 
 Next: [Security Model](security-model.md).
