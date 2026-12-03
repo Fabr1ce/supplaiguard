@@ -64,7 +64,7 @@ done
 # Deterministic scanner the threat-analysis and verification agents run first
 run mkdir -p "$SG_DST/scanner"
 # sg_scan.py imports its stdlib-only sibling modules, so they travel with it.
-for m in sg_scan.py sg_guard.py github_fetch.py fix_gate.py kiro_credits.py; do
+for m in sg_scan.py sg_guard.py github_fetch.py fix_gate.py kiro_credits.py mcp_park.py; do
   run cp -f "$SRC/scanner/$m" "$SG_DST/scanner/$m"
 done
 
