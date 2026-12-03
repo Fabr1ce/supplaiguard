@@ -1,0 +1,101 @@
+{
+  "v": 1,
+  "date": "2026-12-03",
+  "scanner_version": "0.2.0",
+  "complete": true,
+  "outcome": "fixed",
+  "fixed": [
+    {
+      "rule_id": "AGT-001",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "rule_id": "AGT-004",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "rule_id": "SKL-002",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "rule_id": "SKL-005",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "rule_id": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 1
+    }
+  ],
+  "remaining": [
+    {
+      "rule_id": "AGT-001",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "rule_id": "AGT-004",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "rule_id": "MCP-001",
+      "severity": "high",
+      "count": 2
+    },
+    {
+      "rule_id": "MCP-003",
+      "severity": "medium",
+      "count": 2
+    },
+    {
+      "rule_id": "MCP-004",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "rule_id": "MCP-005",
+      "severity": "high",
+      "count": 3
+    },
+    {
+      "rule_id": "SKL-002",
+      "severity": "high",
+      "count": 4
+    },
+    {
+      "rule_id": "SKL-003",
+      "severity": "high",
+      "count": 1
+    },
+    {
+      "rule_id": "SKL-004",
+      "severity": "high",
+      "count": 2
+    },
+    {
+      "rule_id": "SKL-005",
+      "severity": "medium",
+      "count": 1
+    },
+    {
+      "rule_id": "vulnerable_dependency",
+      "severity": "critical",
+      "count": 3
+    },
+    {
+      "rule_id": "vulnerable_dependency",
+      "severity": "high",
+      "count": 4
+    },
+    {
+      "rule_id": "vulnerable_dependency",
+      "severity": "medium",
+      "count": 2
+    }
+  ]
+}
