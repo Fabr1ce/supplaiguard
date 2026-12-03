@@ -181,7 +181,9 @@ jobs:
           cp "$RUNNER_TEMP/report.json" "$file"
           git add "$file"
           git commit -m "evolution: report a merged fix (run ${RUN_ID})"
-          git push origin "$branch"
+          # gh passed the App token to git for the clone only. Give this one push the same helper; nothing is written to
+          # the runner's git config.
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "$branch"
           gh pr create --repo "$SG_REPO" --head "$branch" \
             --title "evolution: sanitized fix report ${RUN_ID}" \
             --body "A SupplAIGuard fix PR was approved and merged in an opted-in repository. This PR adds one sanitized report (rule ids, severities, counts, outcome; no source, secrets, paths or repository names). It is untrusted input: review it, and do not merge without a maintainer decision. Nothing auto-merges."
