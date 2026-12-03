@@ -4,6 +4,6 @@
   "description": "SupplAIGuard demo app with a seeded vulnerable dependency and insecure AI components.",
   "private": true,
   "dependencies": {
-    "lodash": "4.17.4"
+    "lodash": "4.18.0"
   }
 }
