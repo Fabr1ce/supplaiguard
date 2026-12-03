@@ -6,6 +6,7 @@ import FindingsSummary from "../components/security/FindingsSummary";
 import VulnerabilityCard from "../components/security/VulnerabilityCard";
 import RemediationSummary from "../components/security/RemediationSummary";
 import AgentInsights from "../components/results/AgentInsights";
+import AttackGraphView from "../components/results/AttackGraphView";
 import VerificationResults from "../components/security/VerificationResults";
 import ResultSummary from "../components/results/ResultSummary";
 import FixOutcomeCard from "../components/results/FixOutcomeCard";
@@ -75,6 +76,7 @@ export default function Results() {
         <VerificationResults r={r} />
       </div>
       <RemediationSummary r={r} />
+      <AttackGraphView r={r} />
       <AgentInsights r={r} />
       {r.fix && <FixOutcomeCard fix={r.fix} runUrl={r.runUrl} />}
       <section aria-labelledby="fl" className="glass p-5">
