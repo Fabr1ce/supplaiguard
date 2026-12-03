@@ -34,13 +34,13 @@ This page separates what is tested, what is implemented but never run live, and 
 | Playground Worker launching real runs, with the remediation option | The deployed Worker answers `/api/health`. Launches recorded as `pg-*` run names, for example `pg-5fbe648cb34b` (run 46225597911, draft PR #18) and `pg-c6bcf27d48a8` (run 46973322533). Its limits answered live: "hourly launch limit" and "daily remediation limit". |
 | Playground scan by URL | Run 46227040305 scanned `opena2a-org/damn-vulnerable-ai-agent` from the Playground, 2026-11-29. |
 | Private demo and `remediate.yml` | `Fabr1ce/ledgerlight` calls `scan.yml` and `remediate.yml` pinned to `8c24e1a`. On a push to `main` (run 47030245464, 2026-12-02) the fix job opened draft PR #1 there. The re-scan was complete with outcome `fixed`: the AGT findings and 6 dependency findings were cleared, and 0.71 Kiro credits were used. Still open: the five MCP findings (see Gaps) and two major bumps that need approval. Earlier runs (46970390301, 46973322533) opened no PR because Kiro's agent-config upgrade left `.bak` files; fixed in PR #37. |
+| The whole loop: fix PR, approved merge, learn PR, Learner review | Ran live end to end on 2026-12-03: Playground fix run 47040734661 opened fix PR #50, a person approved and merged it, `report-fix.yml` (run 47041758942) opened learn PR #51, it was merged, and `learn-review.yml` (run 47042116590) ran the Learner agent on every merged report. The Learner decided NO CHANGE on two reports, as designed; a fixture-gap rule now lets one real fix justify a proposal. |
 | `report-fix.yml` through `self-report-fix.yml` | Ran on merged fix PRs in this repository. Each run found the next problem, and each is fixed: no approving review (by design, PR #28), matching that ignored the file (PR #32), App permissions not accepted (a setting), and the push had no credentials (PR #40). Not yet seen: a learn PR actually opened. |
 
 ## Implemented But Never Run Live
 
 | Capability | Why it is unproven |
 |---|---|
-| Whole loop from a push with findings to a merged fix and a learn PR (`docs/operations.md`, Run The Whole Loop) | Every piece has tests. The sequence has not run end to end on GitHub. |
 | Full interactive coordinator run | Tasks 13.3, 13.4, 13.7, 19.2 and 33.5 are open: write prompts, verification honesty, the `Stop` hook review and the branch and pull request flow were never observed live. |
 | Dependabot behavior assumptions | Task 20.2 spike is open. |
 
@@ -48,7 +48,6 @@ This page separates what is tested, what is implemented but never run live, and 
 
 | Item | Evidence |
 |---|---|
-| Kiro Crew steward running inside Kiro Crew | The steward code lives in `Fabr1ce/supplaiguard-steward` (see below). Tasks 26.x in this repository's spec are not updated. |
 | Turning evolution reports into rule or skill changes automatically (R17.2, R17.5) and an acceptance gate. A read-only review that proposes changes for a person now exists (`learn-review.yml`, the `supplaiguard-learner` agent; run locally, not yet on GitHub) | Tasks 25.3 and the README. No `evolution/` directory exists. |
 | Kiro GitHub app for review comments on fix PRs | Task 22.3. |
 | `--baseline FILE` for new versus fixed findings | Task 20.9. |
@@ -98,6 +97,12 @@ Back to the [index](README.md).
 
 The Playground offers two public, deliberately vulnerable multi-agent projects as one-click examples: `opena2a-org/damn-vulnerable-ai-agent` and `GenAI-Security-Project/finbot-ctf`. They are third-party projects, and clicking one only fills the form. The scanner reads `uv.lock` and `poetry.lock` (added so FinBot's dependencies are checked), covered by offline tests with a mocked OSV. Neither repository has been scanned live from the build environment, because it had no network access, so no results are claimed here.
 
-## Kiro Crew App
+## Future, Not Needed Now: Kiro Crew
+
+Nothing in the loop depends on Kiro Crew. `learn-review.yml` does the Learn review in GitHub Actions today. A Crew
+app could run the same review on a schedule and post digests. The code for it lives in its own repository:
+https://github.com/Fabr1ce/supplaiguard-steward.
+
+### What The Steward Repository Has
 
 `SupplAIGuard Steward` is a Kiro Crew app in its own repository (`Fabr1ce/supplaiguard-steward`). It runs a copy of this scanner on local checkouts the user picks, on demand or on a paused weekly schedule, keeps a history per repository, and reports new, resolved and returning findings. Its agent is read-only and may run only the steward script. Verified: the script, 13 unit tests and `kiro-cli agent validate`. Not verified: installing and running it inside Kiro Crew, which was not available in the build environment.

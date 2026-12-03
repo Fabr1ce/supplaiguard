@@ -6,6 +6,7 @@ These pages describe how SupplAIGuard is built and how a run moves from a scan t
 |---|---|
 | [Architecture](architecture.md) | The components, the trust boundaries, and how data moves between them. |
 | [Flow](flow.md) | An end to end walkthrough: who triggers each step, which token it has, and what it produces. |
+| [Guardrails](guardrails.md) | The guardrails on Kiro and the agents: shared rules, least privilege, untrusted input, CI isolation, the fix gate, learning and the Playground, with their limits. |
 | [Security Model](security-model.md) | What is treated as untrusted, the OWASP agentic mapping, permissions per workflow, and what is never done. |
 | [Operations](operations.md) | The setup checklist, how to run each workflow and the CLI, and troubleshooting. |
 | [Status](status.md) | What is tested, what is implemented but never run live, and what is only planned. |
