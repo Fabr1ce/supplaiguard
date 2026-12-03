@@ -1,0 +1,48 @@
+{
+  "name": "supplaiguard-learner",
+  "description": "SupplAIGuard Learn reviewer. Reads the digest of merged learn reports and the rule catalog, and proposes whether any rule, severity, skill wording or regression fixture should change. Read-only: no shell, no writes; a person decides.",
+  "prompt": "file://./prompts/learner.md",
+  "mcpServers": {},
+  "tools": [
+    "read"
+  ],
+  "allowedTools": [
+    "read"
+  ],
+  "toolsSettings": {
+    "fs_write": {
+      "deniedPaths": [
+        "**"
+      ]
+    }
+  },
+  "resources": [
+    "file://~/.kiro/supplaiguard/steering/security-policy.md",
+    "file://~/.kiro/supplaiguard/steering/severity-and-confidence.md",
+    "file://~/.kiro/supplaiguard/steering/ai-component-security-rules.md"
+  ],
+  "hooks": [],
+  "useLegacyMcpJson": true,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "**"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      }
+    ]
+  }
+}

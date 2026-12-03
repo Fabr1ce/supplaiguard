@@ -49,7 +49,7 @@ This page separates what is tested, what is implemented but never run live, and 
 | Item | Evidence |
 |---|---|
 | Kiro Crew steward running inside Kiro Crew | The steward code lives in `Fabr1ce/supplaiguard-steward` (see below). Tasks 26.x in this repository's spec are not updated. |
-| Turning evolution reports into rule or skill changes (R17.2, R17.5) and an acceptance gate | Tasks 25.3 and the README. No `evolution/` directory exists. |
+| Turning evolution reports into rule or skill changes automatically (R17.2, R17.5) and an acceptance gate. A read-only review that proposes changes for a person now exists (`learn-review.yml`, the `supplaiguard-learner` agent; run locally, not yet on GitHub) | Tasks 25.3 and the README. No `evolution/` directory exists. |
 | Kiro GitHub app for review comments on fix PRs | Task 22.3. |
 | `--baseline FILE` for new versus fixed findings | Task 20.9. |
 | Attack paths (`scanner/attack_paths.py`), a recorded run, an in-browser scanner spike, a status JSON | `.kiro/specs/kiroween-improvements/tasks.md` tasks 1 to 8 are unchecked. None of those files exist. |

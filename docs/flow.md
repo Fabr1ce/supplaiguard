@@ -143,6 +143,12 @@ A person reads the draft, runs the tests, and decides. Nothing in this repositor
 
 **Local history.** Each scan by the threat-analysis and verification agents, or by you with `--history`, appends one line to `.supplaiguard/history.jsonl` in the scanned repository: date, scanner version, branch, commit, whether the scan was complete, and for each finding only its type, rule, component, severity and a status (`new`, `remaining` or `recurred`). It stores no evidence, paths or file contents. `--learn-report` shows which findings came back, which stayed open across three runs and which rules fire most. Incomplete scans never count as fixes. Learn is advisory and never changes findings or exit codes.
 
-**Evolution.** The report PRs from step 7 are the intended input for rule changes. Nothing yet turns those reports into rule or skill changes (R17.2, R17.5), and the Kiro Crew steward is planned with no code. No `evolution/` directory exists yet.
+**Evolution.** Merged learn PRs leave one sanitized report each in `evolution/reports/`. When one merges, `learn-review.yml` runs:
+
+1. `scanner/learn_digest.py` totals every merged report per rule: fixed, still open, and how many reports had each. It is deterministic, and a file that is not exactly the shape `evolution_report.py` writes is left out and counted as rejected.
+2. The `supplaiguard-learner` agent (Kiro CLI headless) reads that digest, wrapped as untrusted data, plus the rule catalog, in an empty directory. It has no shell and no writes. For each rule it chooses KEEP, ADJUST SEVERITY, REWORD GUIDANCE, ADD FIXTURE, INVESTIGATE or NO DATA. With fewer than 5 reports it is told to treat the evidence as thin.
+3. The digest, the agent's review and the Kiro credits used go to the job summary and an artifact. If the agent's decision is `PROPOSE CHANGES`, the workflow opens one issue for the maintainer.
+
+Nothing edits a rule, a skill or code, and nothing merges. A maintainer decides, and any change must keep the scanner tests and the demo corpus passing (R17.5). This is the stand-in for the Kiro Crew steward (`Fabr1ce/supplaiguard-steward`) until that runs on a schedule. Run locally on the first merged report, the agent decided `NO CHANGE` (one report is too thin), for 0.19 credits.
 
 Next: [Security Model](security-model.md).

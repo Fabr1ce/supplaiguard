@@ -18,7 +18,7 @@ import pytest
 AGENTS_DIR = Path(__file__).resolve().parents[2] / ".kiro" / "agents"
 AGENTS = {p.stem.removeprefix("supplaiguard-"): json.loads(p.read_text())
           for p in sorted(AGENTS_DIR.glob("supplaiguard-*.json"))}
-READ_ONLY = ("coordinator", "discovery", "threat-analysis", "verification", "reviewer")
+READ_ONLY = ("coordinator", "discovery", "threat-analysis", "verification", "reviewer", "learner")
 
 
 def rules(agent: str, capability: str, effect: str | None = None) -> list[dict]:
@@ -30,7 +30,7 @@ def patterns(agent: str, capability: str, effect: str) -> list[str]:
     return [m for r in rules(agent, capability, effect) for m in r.get("match", ["*"])]
 
 
-def test_all_six_agents_are_present():
+def test_all_seven_agents_are_present():
     assert set(AGENTS) == {*READ_ONLY, "remediation"}
 
 
@@ -289,3 +289,10 @@ def test_every_action_in_the_workflow_is_pinned_to_a_sha():
 
 def test_propose_fix_saves_the_pr_url_for_the_playground():
     assert 'tee "$out/pr-url.txt"' in _job("propose-fix")
+
+
+def test_learner_has_no_shell_at_all():
+    # It reads a digest built from other repositories' reports: no command may run, not even read-only ones.
+    assert "*" in patterns("learner", "shell", "deny")
+    assert not rules("learner", "shell", "allow") and not rules("learner", "shell", "ask")
+    assert AGENTS["learner"]["tools"] == ["read"]
