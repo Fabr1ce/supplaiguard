@@ -73,7 +73,7 @@ Get-ChildItem (Join-Path $Src ".kiro\skills") -Directory -Filter "sg-*" | ForEac
 }
 
 # Deterministic scanner (standard library only) and its sibling modules
-foreach ($m in "sg_scan.py", "sg_guard.py", "github_fetch.py", "fix_gate.py", "kiro_credits.py") { Copy-To (Join-Path $Src "scanner\$m") (Join-Path $SgDst "scanner") }
+foreach ($m in "sg_scan.py", "sg_guard.py", "github_fetch.py", "fix_gate.py", "kiro_credits.py", "mcp_park.py") { Copy-To (Join-Path $Src "scanner\$m") (Join-Path $SgDst "scanner") }
 
 # Git and Kiro commit hooks. A hook is only added to a repository when -GitHook is given.
 foreach ($h in "pre-commit", "kiro-commit-gate.sh", "install-git-hook.sh", "install-git-hook.ps1", "sg-fix-branch.sh") {

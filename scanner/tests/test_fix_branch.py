@@ -57,7 +57,7 @@ def setup(tmp_path):
     sdir = tmp_path / "sg"
     sdir.mkdir()
     (sdir / "sg_scan.py").write_text(FAKE_SCANNER)
-    for m in ("sg_guard.py", "fix_gate.py", "kiro_credits.py"):
+    for m in ("sg_guard.py", "fix_gate.py", "kiro_credits.py", "mcp_park.py"):
         shutil.copy(ROOT / "scanner" / m, sdir / m)
     bindir = tmp_path / "bin"
     bindir.mkdir()
