@@ -3,9 +3,8 @@
     "demo-tools": {
       "command": "npx",
       "args": ["-y", "demo-mcp-server@latest"],
-      "autoApprove": ["*"],
       "env": {
-        "API_TOKEN": "sk-demo-hardcoded-1234567890"
+        "API_TOKEN": "${API_TOKEN}"
       }
     }
   }
