@@ -14,6 +14,20 @@ const STEPS: { job: RegExp; step: RegExp | null; label: string; detail: string }
   { job: /^Deploy Results/, step: null, label: "Publish to GitHub Pages", detail: "The results site is deployed." },
 ];
 
+// A repository that calls the shared workflows (scan.yml and remediate.yml), like the private Ledgerlight demo. The job
+// and step names are SupplAIGuard's own, from those workflows, never the calling repository's.
+const REUSABLE_STEPS: typeof STEPS = [
+  { job: /^check \/ scan$/, step: /^Scan$/, label: "Discover: deterministic scan", detail: "The SupplAIGuard scanner checks the repository's dependencies, MCP configs and agent files." },
+  { job: /^check \/ scan$/, step: /^Gate$/, label: "Gate", detail: "Stops on findings at or above the threshold. Failing here means the scan found issues, which is expected for this demo." },
+  { job: /^check \/ agent-triage$/, step: /^Triage the findings/, label: "Analyze: Kiro threat-analysis agent", detail: "A read-only agent connects findings across files. It cannot run commands or write files." },
+  { job: /^fixes \//, step: /^Do not stack fix PRs/, label: "Check for an open fix PR", detail: "If a fix pull request is still open, this run does not open another one and the steps below are skipped." },
+  { job: /^fixes \//, step: /^The Remediation agent proposes/, label: "Remediate: Kiro fixes a copy", detail: "The Remediation agent edits a copy of the repository. MCP servers cannot start in it." },
+  { job: /^fixes \//, step: /^Gate the proposed changes/, label: "Fix gate", detail: "A fixed allow-list decides what may change: manifests and agent, skill or MCP config only." },
+  { job: /^fixes \//, step: /^Verify by scanning/, label: "Verify: re-scan the fixed copy", detail: "The scanner runs again on the changed copy. Tests are not run." },
+  { job: /^fixes \//, step: /^Open a DRAFT pull request/, label: "Open a draft pull request", detail: "A person reviews it. Nothing merges automatically." },
+];
+const isReusable = (jobs: Job[]) => jobs.some((j) => /^check \//.test(j.name));
+
 const state = (status: string, conclusion: string | null): State => {
   if (status === "in_progress") return "active";
   if (status !== "completed") return "pending";
@@ -27,9 +41,10 @@ const FIX_STAGE = { label: "Remediate and re-check: Kiro proposes a fix", detail
 const skippedJob = (j: Job) => j.status === "completed" && j.conclusion === "skipped";
 
 /** True when this run has a remediation job that was not skipped. */
-export const hasFixJob = (jobs: Job[]) => jobs.some((j) => FIX_JOB.test(j.name) && !skippedJob(j));
+export const hasFixJob = (jobs: Job[]) => isReusable(jobs) || jobs.some((j) => FIX_JOB.test(j.name) && !skippedJob(j));
 
 export function buildStages(jobs: Job[]): Stage[] {
+  if (isReusable(jobs)) return buildMainStages(jobs, REUSABLE_STEPS);
   const main = buildMainStages(jobs);
   const fix = jobs.filter((j) => FIX_JOB.test(j.name) && !skippedJob(j));
   if (!fix.length) return main;
@@ -40,8 +55,8 @@ export function buildStages(jobs: Job[]): Stage[] {
   return at < 0 ? [...main, stage] : [...main.slice(0, at + 1), stage, ...main.slice(at + 1)];
 }
 
-function buildMainStages(jobs: Job[]): Stage[] {
-  return STEPS.map((spec) => {
+function buildMainStages(jobs: Job[], specs = STEPS): Stage[] {
+  return specs.map((spec) => {
     const base = { key: spec.label, label: spec.label, detail: spec.detail };
     const job = jobs.find((j) => spec.job.test(j.name));
     if (!job) return { ...base, state: "pending" as State };

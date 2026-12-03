@@ -28,6 +28,32 @@ describe("buildStages", () => {
     const st = buildStages([{ name: "triage (x)", status: "completed", conclusion: "success", steps: [{ name: "Headless triage inside the demo copy (read-only)", status: "completed", conclusion: "skipped" }] }]);
     expect(st[1].state).toBe("skipped");
   });
+  it("maps a run of the shared workflows (private Ledgerlight demo) instead of leaving it pending", () => {
+    // Job and step names exactly as the Worker returned them for Ledgerlight run pg-67bcc7f3d995.
+    const done = (name: string, conclusion = "success") => ({ name, status: "completed", conclusion });
+    const st = buildStages([
+      { name: "check / scan", status: "completed", conclusion: "failure", steps: [done("Scan"), done("Gate", "failure")] },
+      { name: "check / agent-triage", status: "completed", conclusion: "success", steps: [done("Triage the findings (read-only, clean directory)")] },
+      { name: "fixes / Remediate, verify and open a draft PR", status: "completed", conclusion: "success", steps: [
+        done("Do not stack fix PRs or re-fix the merge of one"),
+        done("The Remediation agent proposes edits in the copy", "skipped"),
+        done("Gate the proposed changes (deterministic)", "skipped"),
+        done("Verify by scanning the fixed tree again", "skipped"),
+        done("Open a DRAFT pull request", "skipped"),
+      ] },
+    ]);
+    expect(st.map((s) => [s.label, s.state])).toEqual([
+      ["Discover: deterministic scan", "done"],
+      ["Gate", "failed"],
+      ["Analyze: Kiro threat-analysis agent", "done"],
+      ["Check for an open fix PR", "done"],
+      ["Remediate: Kiro fixes a copy", "skipped"],
+      ["Fix gate", "skipped"],
+      ["Verify: re-scan the fixed copy", "skipped"],
+      ["Open a draft pull request", "skipped"],
+    ]);
+    expect(st.some((s) => s.state === "pending")).toBe(false);
+  });
 });
 
 import { findingsHtml } from "./format";
