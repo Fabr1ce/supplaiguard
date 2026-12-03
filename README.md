@@ -77,6 +77,10 @@ benchmark against other coding agents.
 Every run is the same loop: **Discover, Analyze, Remediate, Verify, Learn**. The deterministic scanner
 does the exact checks, Kiro agents do the reasoning and the fixing, and you decide what changes.
 
+<p align="center">
+  <img src="assets/e2e-flow.svg" width="100%" alt="End to end flow. 1, on the developer machine: git commit, the pre-commit hook scans the staged files; a clean scan lets the commit go ahead, findings block it and, in full mode, Kiro writes a fix on a new local branch that the developer reviews before pushing. 2, in GitHub Actions: a pull request or push is scanned and triaged by Kiro; findings on main lead Kiro to fix a copy and open a draft fix pull request; a person approves and merges it; report-fix scans before and after and opens a sanitized learn pull request. The Playground starts the same scan, triage and optional fix on demo projects through a Cloudflare Worker.">
+</p>
+
 ```mermaid
 flowchart LR
     you(["You run the coordinator"])

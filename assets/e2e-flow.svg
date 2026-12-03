@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="960" viewBox="0 0 1300 960" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">SupplAIGuard end to end flow</title>
+<desc id="d">1. On the developer machine a git pre-commit hook scans the staged files; on findings it blocks the commit and, in full mode, Kiro writes a fix on a new local branch. 2. In GitHub Actions, a pull request or push is scanned and triaged by Kiro; findings on main lead to a draft fix pull request, a person approves and merges it, and a sanitized learn pull request follows. The Playground starts the same scan, triage and optional fix on demo projects.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#a9a2bd"/></marker></defs>
+<rect width="1300" height="960" fill="#120f1a"/>
+<text x="40" y="44" font-size="24" font-weight="700" fill="#ece8f5">SupplAIGuard end to end: from a commit to a learn pull request</text>
+<text x="40" y="68" font-size="13.5" fill="#a9a2bd">The same scanner and the same Kiro agents run on the developer machine and in GitHub Actions. A person decides every merge.</text>
+<rect x="20" y="90" width="1260" height="290" rx="18" fill="#1a1326" fill-opacity="0.55" stroke="#2a2440" stroke-width="1.5"/>
+<circle cx="52" cy="120" r="15" fill="#a265ff"/>
+<text x="52" y="125" text-anchor="middle" font-size="15" font-weight="700" fill="#120f1a">1</text>
+<text x="78" y="126" font-size="17" font-weight="700" fill="#ece8f5">On the developer machine</text>
+<text x="1260" y="126" text-anchor="end" font-size="12.5" fill="#a9a2bd">git pre-commit hook  ·  hooks/pre-commit</text>
+<rect x="40" y="160" width="176" height="74" rx="12" fill="#1a1326" stroke="#2a2440" stroke-width="2"/>
+<text x="128.0" y="193.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">git commit</text>
+<text x="128.0" y="210.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">staged changes</text>
+<rect x="250" y="160" width="176" height="74" rx="12" fill="#16201a" stroke="#8fd36b" stroke-width="2"/>
+<text x="338.0" y="184.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Scan staged files</text>
+<text x="338.0" y="201.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">deterministic scanner</text>
+<text x="338.0" y="218.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">OSV + MCP/agent rules</text>
+<rect x="460" y="130" width="176" height="74" rx="12" fill="#16201a" stroke="#8fd36b" stroke-width="2"/>
+<text x="548.0" y="163.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Clean</text>
+<text x="548.0" y="180.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">commit goes ahead</text>
+<rect x="460" y="270" width="176" height="74" rx="12" fill="#271a12" stroke="#ff9f43" stroke-width="2"/>
+<text x="548.0" y="303.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Findings</text>
+<text x="548.0" y="320.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">commit blocked</text>
+<rect x="670" y="130" width="176" height="74" rx="12" fill="#1f1530" stroke="#a265ff" stroke-width="2"/>
+<text x="758.0" y="154.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Full mode: Kiro</text>
+<text x="758.0" y="171.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">coordinator analysis</text>
+<text x="758.0" y="188.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">advisory</text>
+<rect x="670" y="270" width="176" height="74" rx="12" fill="#1f1530" stroke="#a265ff" stroke-width="2"/>
+<text x="758.0" y="294.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Full mode: Kiro fixes</text>
+<text x="758.0" y="311.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">a copy · fix gate</text>
+<text x="758.0" y="328.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">· re-scan</text>
+<rect x="880" y="270" width="176" height="74" rx="12" fill="#16201a" stroke="#8fd36b" stroke-width="2"/>
+<text x="968.0" y="294.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Local branch</text>
+<text x="968.0" y="311.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">supplaiguard/fix-&lt;time&gt;</text>
+<text x="968.0" y="328.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">not pushed</text>
+<rect x="1090" y="270" width="176" height="74" rx="12" fill="#271a12" stroke="#ff9f43" stroke-width="2"/>
+<text x="1178.0" y="303.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Developer reviews</text>
+<text x="1178.0" y="320.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">git diff · switch</text>
+<path d="M 216 197.0 L 250 197.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 426 197.0 L 443 197 L 443 167 L 460 167.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 426 197.0 L 443 197 L 443 307 L 460 307.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 636 167.0 L 670 167.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 636 307.0 L 670 307.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 846 307.0 L 880 307.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 1056 307.0 L 1090 307.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 1178.0 167.0 L 1178.0 167.0" />
+<rect x="1090" y="130" width="176" height="74" rx="12" fill="#1a1326" stroke="#2a2440" stroke-width="2"/>
+<text x="1178.0" y="163.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">git push</text>
+<text x="1178.0" y="180.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">open a pull request</text>
+<path d="M 846 167.0 L 1090 167.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 1178.0 270 L 1178.0 204" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1214.0" y="250" text-anchor="middle" font-size="11.5" fill="#ece8f5">then push</text>
+<rect x="20" y="400" width="1260" height="530" rx="18" fill="#1a1326" fill-opacity="0.55" stroke="#2a2440" stroke-width="1.5"/>
+<circle cx="52" cy="430" r="15" fill="#a265ff"/>
+<text x="52" y="435" text-anchor="middle" font-size="15" font-weight="700" fill="#120f1a">2</text>
+<text x="78" y="436" font-size="17" font-weight="700" fill="#ece8f5">In GitHub Actions</text>
+<text x="1260" y="436" text-anchor="end" font-size="12.5" fill="#a9a2bd">reusable workflows pinned to a commit SHA  ·  read-only token except the fix and learn steps</text>
+<text x="60" y="462" font-size="12.5" font-weight="700" fill="#8fd36b" letter-spacing="0.6">A · PULL REQUEST AND PUSH</text>
+<rect x="40" y="478" width="176" height="74" rx="12" fill="#1a1326" stroke="#2a2440" stroke-width="2"/>
+<text x="128.0" y="511.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Pull request opened</text>
+<text x="128.0" y="528.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">or push to main</text>
+<rect x="250" y="478" width="176" height="74" rx="12" fill="#16201a" stroke="#8fd36b" stroke-width="2"/>
+<text x="338.0" y="502.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">scan.yml</text>
+<text x="338.0" y="519.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">deterministic scan</text>
+<text x="338.0" y="536.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">+ pass/fail gate</text>
+<rect x="460" y="478" width="176" height="74" rx="12" fill="#1f1530" stroke="#a265ff" stroke-width="2"/>
+<text x="548.0" y="502.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Kiro triage</text>
+<text x="548.0" y="519.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">read-only, attack paths</text>
+<text x="548.0" y="536.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">opt-in</text>
+<rect x="670" y="478" width="176" height="74" rx="12" fill="#1a1326" stroke="#2a2440" stroke-width="2"/>
+<text x="758.0" y="511.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Findings on main?</text>
+<text x="758.0" y="528.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">remediate.yml</text>
+<rect x="880" y="478" width="176" height="74" rx="12" fill="#1f1530" stroke="#a265ff" stroke-width="2"/>
+<text x="968.0" y="511.0" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Kiro fixes a copy</text>
+<text x="968.0" y="528.0" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">fix gate · re-scan</text>
+<rect x="1090" y="478" width="176" height="74" rx="12" fill="#16201a" stroke="#8fd36b" stroke-width="2"/>
+<text x="1178.0" y="502.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Draft fix PR</text>
+<text x="1178.0" y="519.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">supplaiguard/fix-*</text>
+<text x="1178.0" y="536.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">credits in the body</text>
+<path d="M 216 515.0 L 250 515.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 426 515.0 L 460 515.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 636 515.0 L 670 515.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 846 515.0 L 880 515.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 1056 515.0 L 1090 515.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 1266 167.0 L 1284 167 L 1284 390 L 28 390 L 28 515 L 40 515.0" fill="none" stroke="#a265ff" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1180" y="384" text-anchor="middle" font-size="11.5" fill="#ece8f5">push · pull request</text>
+<rect x="1090" y="600" width="176" height="74" rx="12" fill="#271a12" stroke="#ff9f43" stroke-width="2"/>
+<text x="1178.0" y="624.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">A person reviews,</text>
+<text x="1178.0" y="641.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">approves and merges</text>
+<text x="1178.0" y="658.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">nothing auto-merges</text>
+<rect x="880" y="600" width="176" height="74" rx="12" fill="#16201a" stroke="#8fd36b" stroke-width="2"/>
+<text x="968.0" y="624.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">report-fix.yml</text>
+<text x="968.0" y="641.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">scan before and after</text>
+<text x="968.0" y="658.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">the merge</text>
+<rect x="670" y="600" width="176" height="74" rx="12" fill="#16201a" stroke="#8fd36b" stroke-width="2"/>
+<text x="758.0" y="624.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Learn PR</text>
+<text x="758.0" y="641.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">sanitized report:</text>
+<text x="758.0" y="658.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">rule ids, counts only</text>
+<rect x="460" y="600" width="176" height="74" rx="12" fill="#271a12" stroke="#ff9f43" stroke-width="2"/>
+<text x="548.0" y="624.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Maintainer merges</text>
+<text x="548.0" y="641.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">rules and agents</text>
+<text x="548.0" y="658.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">improve</text>
+<path d="M 1178.0 552 L 1178.0 600" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 1090 637.0 L 1056 637.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 880 637.0 L 846 637.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 670 637.0 L 636 637.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="60" y="732" font-size="12.5" font-weight="700" fill="#a265ff" letter-spacing="0.6">B · PLAYGROUND</text>
+<rect x="40" y="748" width="176" height="74" rx="12" fill="#1a1326" stroke="#2a2440" stroke-width="2"/>
+<text x="128.0" y="772.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Playground</text>
+<text x="128.0" y="789.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">a visitor picks a demo</text>
+<text x="128.0" y="806.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">or a public repo</text>
+<rect x="250" y="748" width="176" height="74" rx="12" fill="#16201a" stroke="#8fd36b" stroke-width="2"/>
+<text x="338.0" y="772.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Cloudflare Worker</text>
+<text x="338.0" y="789.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">validates input,</text>
+<text x="338.0" y="806.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">rate limits</text>
+<rect x="460" y="748" width="176" height="74" rx="12" fill="#1f1530" stroke="#a265ff" stroke-width="2"/>
+<text x="548.0" y="772.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">demo-triage.yml</text>
+<text x="548.0" y="789.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">scan + Kiro triage</text>
+<text x="548.0" y="806.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">in a copy</text>
+<rect x="670" y="748" width="176" height="74" rx="12" fill="#16201a" stroke="#8fd36b" stroke-width="2"/>
+<text x="758.0" y="772.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Results page</text>
+<text x="758.0" y="789.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">findings, attack paths,</text>
+<text x="758.0" y="806.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">Kiro credits</text>
+<rect x="880" y="748" width="176" height="74" rx="12" fill="#1f1530" stroke="#a265ff" stroke-width="2"/>
+<text x="968.0" y="772.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">Fix option (default on)</text>
+<text x="968.0" y="789.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">Kiro fixes a copy,</text>
+<text x="968.0" y="806.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">draft fix PR</text>
+<rect x="1090" y="748" width="176" height="74" rx="12" fill="#16201a" stroke="#8fd36b" stroke-width="2"/>
+<text x="1178.0" y="772.5" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ece8f5">GitHub Pages</text>
+<text x="1178.0" y="789.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">HTML report of</text>
+<text x="1178.0" y="806.5" text-anchor="middle" font-size="12.5" font-weight="400" fill="#a9a2bd">the latest run</text>
+<path d="M 216 785.0 L 250 785.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 426 785.0 L 460 785.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 636 785.0 L 670 785.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 846 785.0 L 880 785.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 1056 785.0 L 1090 785.0" fill="none" stroke="#a9a2bd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M 968.0 748 L 968.0 712 L 1178.0 712 L 1178.0 674" fill="none" stroke="#a9a2bd" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<text x="1085" y="704" text-anchor="middle" font-size="11.5" fill="#ece8f5">same review and learn steps</text>
+<rect x="40" y="882" width="18" height="18" rx="5" fill="#16201a" stroke="#8fd36b" stroke-width="2"/>
+<text x="68" y="896" font-size="13" fill="#ece8f5">Deterministic: same input, same result</text>
+<rect x="370" y="882" width="18" height="18" rx="5" fill="#1f1530" stroke="#a265ff" stroke-width="2"/>
+<text x="398" y="896" font-size="13" fill="#ece8f5">Kiro agent: triage, attack paths, fixes</text>
+<rect x="700" y="882" width="18" height="18" rx="5" fill="#271a12" stroke="#ff9f43" stroke-width="2"/>
+<text x="728" y="896" font-size="13" fill="#ece8f5">A person decides</text>
+<text x="1260" y="896" text-anchor="end" font-size="12.5" fill="#a9a2bd">A finding is resolved only when a re-scan no longer reports it.</text>
+</svg>
