@@ -32,6 +32,11 @@ deterministic tools miss.
 an optional Kiro fix on the demo projects, and shows the attack paths between agents, tools, MCP servers and
 dependencies. No login needed.
 
+<p align="center">
+  <img src="assets/attack_path.png" width="760" alt="Playground attack paths graph for a demo run. Four columns: entry point, agent, tool or MCP server or dependency, and what it allows. Repository content and the ghostwriter skill instructions lead to the ghostwriter Kiro agent, which reaches a shell with no command allow-list, file writes to any path, and the crypt-keeper and ghost-feed MCP servers. Those lead to impacts such as running any command, rewriting code and configs, overridden instructions, exposed secrets, tools running unprompted, running code from the web and data sent outside. The application code ships jinja2 3.1.2, which leads to a known CVE, fixed in 3.1.6. Paths Kiro's analysis named are in purple.">
+</p>
+<p align="center"><sub>Attack paths in the Playground: what an attacker controls, which agent acts on it, what that agent can reach, and what that allows. Paths in purple are the ones Kiro's analysis named.</sub></p>
+
 **The whole loop runs end to end.** A pre-commit hook blocks risky commits on your machine. GitHub Actions scans and
 triages every pull request and push. On findings, Kiro proposes a fix as a draft pull request. A person approves and
 merges it, a sanitized learn report comes back to this repository, and the Learner agent reviews every report and
