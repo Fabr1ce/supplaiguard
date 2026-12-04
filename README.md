@@ -332,8 +332,7 @@ jobs:
   Remediation agent edit a copy, checks the edit with `scanner/fix_gate.py`, re-scans the result and opens a **draft** PR on
   `supplaiguard/fix-<run id>`. It skips while a fix PR is open and for the push that merges one; major bumps need `allow-major`.
   Setup is in `examples/consumer-remediate.yml` and the full sequence is in [Operations](docs/operations.md). Runs live in
-  the private Ledgerlight demo (run 47030245464 opened its fix PR #1). The public
-  [Nightwatch Ops](https://github.com/Fabr1ce/nightwatch-ops) demo is set up for the same flow and starts once its secrets are added.
+  the private Ledgerlight demo (run 47030245464 opened its fix PR #1).
 - **Report a merged fix (opt-in).** When a fix PR (`supplaiguard/fix-*`) is approved and merged, the reusable
   `report-fix.yml` scans the repository before and after the merge and opens a PR on this repository with one
   sanitized JSON file under `evolution/reports/`: rule ids, severities, counts, outcome, scanner version and date.
@@ -510,7 +509,7 @@ Kiro hooks in `.kiro/hooks/`:
 
 All demos are vulnerable on purpose. In `demo/`: `vulnerable-ai-app` (the regression corpus for the tests),
 `haunted-storyteller`, `crypt-keeper-mcp` and `seance-gateway`. Separately: the private Ledgerlight repository
-(the Playground shows counts only) and the public [Nightwatch Ops](https://github.com/Fabr1ce/nightwatch-ops).
+(the Playground shows counts only).
 Fix PRs on the demos are merged to show the loop and then reverted by hand to restore the demo.
 
 `demo/vulnerable-ai-app/` is deterministic and seeds:

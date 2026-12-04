@@ -137,7 +137,7 @@ A person reads the draft, runs the tests, and decides. Nothing in this repositor
 
 **Credentials.** `contents: read` and `pull-requests: read` for the consumer job. The secrets `SG_APP_ID` and `SG_APP_PRIVATE_KEY` for the upstream pull request.
 
-**Status.** Runs live: `self-report-fix.yml` calls it in this repository, and Ledgerlight and Nightwatch Ops call it with a pinned SHA. Learn PRs #46 and #51 were opened by it and merged.
+**Status.** Runs live: `self-report-fix.yml` calls it in this repository, and Ledgerlight calls it with a pinned SHA. Learn PRs #46, #51 and #64 were opened by it and merged.
 
 ## Learn
 

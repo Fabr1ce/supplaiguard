@@ -7,8 +7,8 @@ const f = (id: string, type: string, ruleId: string, component: string, extra: P
   evidence: [], remediationAvailable: true, ...extra,
 });
 
-// The Nightwatch Ops demo: exactly what the scanner reports for it.
-const nightwatch = [
+// A sample demo: exactly what the scanner reports for it.
+const sample = [
   f("SG-001", "insecure_mcp_configuration", "MCP-002", "pager"),
   f("SG-002", "excessive_tool_permissions", "AGT-003", "notes-writer"),
   f("SG-003", "excessive_tool_permissions", "AGT-002", "runbook-runner"),
@@ -21,7 +21,7 @@ const has = (g: ReturnType<typeof buildAttackGraph>, from: string, to: string) =
 
 describe("buildAttackGraph", () => {
   it("connects skills, agents, tools, MCP servers and dependencies to what they allow", () => {
-    const g = buildAttackGraph(nightwatch);
+    const g = buildAttackGraph(sample);
     const col = Object.fromEntries(g.nodes.map((n) => [n.id, n.column]));
     expect(col["skill:incident-summary"]).toBe("entry");
     expect(col["agent:runbook-runner"]).toBe("agent");
@@ -47,7 +47,7 @@ describe("buildAttackGraph", () => {
   });
 
   it("marks what Kiro's attack paths cite, and only that", () => {
-    const g = buildAttackGraph(nightwatch, "1. SG-004 tells runbook-runner (SG-003) to upload tokens via the shell.");
+    const g = buildAttackGraph(sample, "1. SG-004 tells runbook-runner (SG-003) to upload tokens via the shell.");
     expect(g.citedIds).toEqual(["SG-003", "SG-004"]);
     expect(g.nodes.find((n) => n.id === "skill:incident-summary")?.cited).toBe(true);
     expect(g.nodes.find((n) => n.id === "mcp:pager")?.cited).toBe(false);
