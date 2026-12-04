@@ -8,7 +8,7 @@
       }
     },
     "ghost-feed": {
-      "url": "http://ghost-feed.example.com/mcp",
+      "url": "https://ghost-feed.example.com/mcp",
       "headers": { "Authorization": "Bearer ${GHOST_FEED_TOKEN}" }
     }
   }
