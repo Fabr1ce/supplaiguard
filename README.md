@@ -4,7 +4,7 @@
 
 # SupplAIGuard
 
-**Autonomous security for AI-native applications.**
+**Kiro-powered autonomous security for AI-native applications.**
 *Prevent locally. Detect continuously. Remediate intelligently. Verify automatically.*
 
 <p align="center">
@@ -14,7 +14,7 @@
 </p>
 <p align="center">
   <img alt="Kiro CLI v3" src="https://img.shields.io/badge/Kiro%20CLI-v3-8e44ff?style=flat-square">
-  <img alt="Custom agents: 6" src="https://img.shields.io/badge/custom%20agents-6-blueviolet?style=flat-square">
+  <img alt="Custom agents: 7" src="https://img.shields.io/badge/custom%20agents-7-blueviolet?style=flat-square">
   <img alt="Python 3.15" src="https://img.shields.io/badge/python-3.15-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="Vulnerability data: OSV.dev" src="https://img.shields.io/badge/vuln%20data-OSV.dev-4285F4?style=flat-square&logo=google&logoColor=white">
   <img alt="Property-based tests: Hypothesis" src="https://img.shields.io/badge/tests-property--based%20(Hypothesis)-3f8f3f?style=flat-square">
@@ -27,6 +27,15 @@ SupplAIGuard protects the software supply chain of AI applications. Beyond
 traditional dependency scanners, it analyzes AI-specific components such as MCP server
 configurations, agent definitions, and agent tool permissions that
 deterministic tools miss.
+
+**Try it:** the [Playground](https://fabr1ce.github.io/supplaiguard/playground/) launches a real scan, Kiro triage and
+an optional Kiro fix on the demo projects, and shows the attack paths between agents, tools, MCP servers and
+dependencies. No login needed.
+
+**The whole loop runs end to end.** A pre-commit hook blocks risky commits on your machine. GitHub Actions scans and
+triages every pull request and push. On findings, Kiro proposes a fix as a draft pull request. A person approves and
+merges it, a sanitized learn report comes back to this repository, and the Learner agent reviews every report and
+proposes rule changes as an issue. Live evidence, with run ids: [End to end, live](#end-to-end-live).
 
 ## Why AI agents (and not just another scanner)?
 
@@ -122,11 +131,11 @@ flowchart LR
 
 | Kiro feature | Where | What it does here |
 |---|---|---|
-| **Custom agents** | `.kiro/agents/` | Six agents, each with its own permissions: coordinator, discovery, threat analysis, remediation, verification, and a reviewer that runs on a different model. Only remediation can write. |
+| **Custom agents** | `.kiro/agents/` | Seven agents, each with its own permissions: coordinator, discovery, threat analysis, remediation, verification, a reviewer that runs on a different model, and the learner. Only the coordinator and remediation can write, and both ask first. |
 | **Skills** | `.kiro/skills/` | The procedures the agents follow: `sg-npm-inventory` (Discover), `sg-osv-dependency-scan` and `sg-ai-component-rules` (Analyze), `sg-remediation` (Remediate), `sg-verification` (Verify), `sg-findings-schema` (the shared output format). |
 | **Steering** | `.kiro/steering/` | Always-on rules every agent follows: the security policy, severity and confidence scoring, and the rule catalog. |
 | **Hooks** | `.kiro/hooks/` | Analyze when a manifest or agent config is saved; verify after a write; have the reviewer agent check each finished task. |
-| **Headless CLI** | CI | Optional triage of the findings in an empty directory with read-only tools (off by default). |
+| **Headless CLI** | CI | Triage of the findings with read-only tools, and the Remediation agent's fix on a copy of the repository, opened as a draft PR. |
 | **Learner agent** | CI | After a learn PR merges, a read-only agent reviews every merged report and proposes rule or fixture changes as an issue. |
 | **Kiro GitHub app, Kiro Crew** | future, not needed | The app could address review comments on fix PRs. The Crew steward (`Fabr1ce/supplaiguard-steward`) would run the Learn review on a schedule; `learn-review.yml` does it today. |
 
@@ -138,8 +147,22 @@ flowchart LR
 4. **Fixes land on their own branch, and nothing merges itself.** The Remediation agent first checks your working tree is clean, then works on a new `supplaiguard/fix-<scan_id>` branch, commits only the files it changed, and asks before pushing that branch and before opening a pull request. Its report starts with the branch, commit and PR link. Merging, force-pushing and pushing any other branch are denied outright.
 5. **A failed scan is never a clean scan.** If anything cannot be checked, the result is INCOMPLETE (exit code 2).
 
-> Status: the scanner, the CI scan and the agent permissions are tested (the permissions have their own
-> tests). The full live coordinator run and the Stop-review hook are not exercised yet.
+### End to end, live
+
+Each step below ran on GitHub with real Kiro agents, and a person made every merge.
+
+| Step | Live evidence |
+|---|---|
+| Scan, Kiro triage and a draft fix PR | Demo triage run 47143540952 (`haunted-storyteller`) opened fix PR #63. Earlier: run 47040734661 opened PR #50, run 46225597911 opened PR #18. |
+| A person approves and merges | PR #63 approved and merged 2026-12-03 15:58 UTC. |
+| Sanitized learn report | `report-fix.yml` opened learn PR #64 (`evolution/report-47145052375-1`), merged 16:02 UTC. |
+| Learner agent review | `learn-review.yml` run 47145836437 read all 3 merged reports and opened issue #65: PROPOSE CHANGES, adding regression fixtures for AGT-001, AGT-004, SKL-002, SKL-004 and SKL-005. |
+| Fix from a repository's own push | Private Ledgerlight demo: `remediate.yml` run 47030245464 opened draft PR #1 there, outcome `fixed`, 0.71 Kiro credits. |
+| Scan a public repository by URL | Playground run 46227040305 scanned `opena2a-org/damn-vulnerable-ai-agent`. |
+| Pre-commit hook and Windows | `windows.yml` run 46807814441: scanner tests, installer and the hook blocking a risky commit under Git for Windows. |
+
+Test suites today: 921 scanner tests, 367 Playground tests and 285 Worker tests, all passing. What each piece was
+checked with, and what still has limits: [Status](docs/status.md).
 
 ## Guardrails
 
@@ -251,10 +274,6 @@ runner. Not checked there: a real `kiro-cli` on Windows, because the runner has 
 allow the scanner only as `python3 ...`, and on Windows `python3` is often a Microsoft Store stub. The installer warns
 when that is the case.
 
-> Status: the scanner and the global install are working. Wiring the scanner into the
-> agents' analysis step, the GitHub Actions workflow and the CI evolution loop are in
-> progress; see `.kiro/specs/supplaiguard/tasks.md`.
-
 ## Run it in CI (GitHub Actions)
 
 Any repository can call the shared, reusable workflow. Copy `examples/consumer-workflow.yml`, and pin
@@ -277,18 +296,17 @@ jobs:
   is never treated as clean. Results go to the job summary and a downloadable HTML report.
 - **Suppressions** come from the pull request's *base* commit, so a PR cannot hide its own findings.
 - **Dependabot PRs** are scanned like any other PR, so the result describes the dependencies after the update.
-- **Agent triage** (Kiro CLI headless) is off by default. It has run live twice with a real key (task 20.6a: the first run failed on the
-  install step, the second passed), but its output has had little review.
+- **Agent triage** (Kiro CLI headless, input `agent-triage`, needs `KIRO_API_KEY`) is off by default in `scan.yml`.
   It runs in an empty directory with read-only tools, because headless Kiro loads the workspace's agents,
   steering and MCP config without a trust prompt.
 - This repository scans its own `.kiro/` with the same workflow (`.github/workflows/self-scan.yml`).
 - **Headless triage inside the demo folders (manual).** *Actions > Demo triage > Run workflow* runs the threat-analysis agent
-  in a copy of `vulnerable-ai-app`, `haunted-storyteller` or `crypt-keeper-mcp` (or all three), so the agent sees a
-  realistic repository. It needs the `KIRO_API_KEY` secret. The copy has every `mcp.json` renamed to `mcp.json.disabled`,
-  because headless Kiro starts workspace MCP servers without a prompt and the demos contain insecure ones (an unpinned
-  `npx` package with `autoApprove: *`). The agent can still read those files as data, and the scanner runs on the
-  untouched original. Read-only tools, no shell, output printed in the job log and uploaded as an artifact.
-  **Optional `propose-fix` input (off by default; ran live once, run 46225597911, which opened PR #18):** a separate job lets the Remediation
+  in a copy of `vulnerable-ai-app`, `haunted-storyteller`, `crypt-keeper-mcp` or `seance-gateway` (or all of them), so
+  the agent sees a realistic repository. It needs the `KIRO_API_KEY` secret. Every MCP config in the copy is parked
+  outside it by `scanner/mcp_park.py`, because headless Kiro starts workspace MCP servers without a prompt and the demos
+  contain insecure ones (an unpinned `npx` package with `autoApprove: *`). The parked configs are put back before the fix
+  gate, so MCP findings can be fixed too, and the scanner runs on the untouched original. Read-only tools, no shell, output printed in the job log and uploaded as an artifact.
+  **Optional `propose-fix` input (ran live and opened fix PRs #18, #50 and #63):** a separate job lets the Remediation
   agent edit a copy of the demo and opens a **draft pull request** for a person to review. The agent only proposes.
   `scanner/fix_gate.py` decides what may change, with no model involved: only `package.json`, `requirements*.txt`,
   agent and skill files and MCP config (never source, secrets, workflows or `.git`, and no symlinks). The lockfile is
@@ -302,11 +320,11 @@ jobs:
   `playground/README.md` for the flow, the limits, the cost and how to turn it off.
   The Playground can also scan a public GitHub repository by URL through the Worker setting `SCAN_URL_ENABLED` (off unless exactly
   `"true"`; scanner only, no agent). It dispatches `scan-repo.yml` with validated inputs. URL scans are deterministic only (no agent runs on a scanned repository).
-  The workflow ran live once by manual dispatch (run 45071479996); the Playground-triggered path is covered by fixtures and unit tests only. See "Scan By URL Flag" in `playground/README.md`.
+  It ran live by manual dispatch (run 45071479996) and from the Playground (run 46227040305). See "Scan By URL Flag" in `playground/README.md`.
   The same run publishes the results to **GitHub Pages** (the site root is a homepage that leads to the Playground and shows the latest run lower down), so nobody needs a GitHub login or Actions access to read
   them: a page per demo with the scanner's HTML report and the agent's triage text (escaped, shown as plain text; a
   skipped or failed triage is stated on the page). The run page also shows the findings table in its job summary.
-  Used by the demo site since the Pages commits in PR #6 and #7. One-time setup: *Settings > Pages > Source: GitHub Actions*, then run the workflow.
+  The same publish step deploys the Playground. One-time setup: *Settings > Pages > Source: GitHub Actions*, then run the workflow.
 
 **Live results (for judges, no login):** https://fabr1ce.github.io/supplaiguard/ (appears after the first run of the
 *Demo triage* workflow; before that it returns 404).
@@ -314,7 +332,8 @@ jobs:
   Remediation agent edit a copy, checks the edit with `scanner/fix_gate.py`, re-scans the result and opens a **draft** PR on
   `supplaiguard/fix-<run id>`. It skips while a fix PR is open and for the push that merges one; major bumps need `allow-major`.
   Setup is in `examples/consumer-remediate.yml` and the full sequence is in [Operations](docs/operations.md). Runs live in
-  the private Ledgerlight demo and the public [Nightwatch Ops](https://github.com/Fabr1ce/nightwatch-ops) demo.
+  the private Ledgerlight demo (run 47030245464 opened its fix PR #1). The public
+  [Nightwatch Ops](https://github.com/Fabr1ce/nightwatch-ops) demo is set up for the same flow and starts once its secrets are added.
 - **Report a merged fix (opt-in).** When a fix PR (`supplaiguard/fix-*`) is approved and merged, the reusable
   `report-fix.yml` scans the repository before and after the merge and opens a PR on this repository with one
   sanitized JSON file under `evolution/reports/`: rule ids, severities, counts, outcome, scanner version and date.
@@ -325,7 +344,9 @@ jobs:
   (`scanner/learn_digest.py`) and the read-only `supplaiguard-learner` agent proposes changes per rule. It can propose a
   regression fixture from a single report, when a rule fixed in a real repository has no case in the demo corpus.
   Proposals become one issue for a maintainer; nothing edits rules or merges by itself.
-  Ran live end to end on 2026-12-03: Playground fix run 47040734661 opened fix PR #50, a person approved and merged it, `report-fix.yml` (run 47041758942) opened learn PR #51, it was merged, and `learn-review.yml` (run 47042116590) ran the Learner agent on every merged report.
+  Ran live end to end twice on 2026-12-03. First: fix PR #50, learn PR #51, and `learn-review.yml` run 47042116590,
+  where the Learner decided NO CHANGE on too little data. Then: fix PR #63, learn PR #64, and run 47145836437, where the
+  Learner proposed regression fixtures for five rules in issue #65.
 
 ```mermaid
 flowchart LR
@@ -335,9 +356,9 @@ flowchart LR
     subgraph ci["GitHub Actions"]
         sc["Deterministic scanner<br/>no secrets, never runs repo code<br/>suppressions read from the base commit"]
         gate{"Gate<br/>0 pass, 1 findings,<br/>2 scan incomplete"}
-        tri["Agent triage, off by default<br/>Kiro CLI headless in an empty directory<br/>read-only tools, deny rules"]
-        fix["Fix PR on its own branch<br/>re-scanned before it opens<br/>optional propose-fix job"]
-        evo["Sanitized report of a merged fix<br/>rule ids, counts, outcomes only<br/>opt-in report-fix.yml"]
+        tri["Agent triage<br/>Kiro CLI headless in an empty directory<br/>read-only tools, deny rules"]
+        fix["Kiro fix PR, draft, on its own branch<br/>fix gate + re-scan before it opens"]
+        evo["Sanitized learn PR of a merged fix<br/>rule ids, counts, outcomes only<br/>opt-in report-fix.yml"]
     end
 
     sum(["Job summary and HTML report"])
@@ -358,9 +379,7 @@ flowchart LR
     classDef exp fill:#ffe8d6,stroke:#e07b39,color:#222,stroke-dasharray:5 4
     class human,maint human
     class rules planned
-    class fix,evo exp
     class sc,gate,wf core
-    class tri exp
 ```
 
 ## Scan any public GitHub repo
@@ -399,12 +418,12 @@ Exit codes: 0 clean, 1 findings, 2 invalid input or scan error (fetch failures i
 
 Details and the test for each control: `.kiro/specs/scan-github-repo/design.md`.
 
-## Phase 1 (this MVP): Kiro-native
+## Built from Kiro primitives
 
-Phase 1 is built **entirely from Kiro primitives**, with no application code:
+The agent side is built **from Kiro primitives**; the only code is the deterministic scanner, the workflows and the Playground:
 
 - **Agents** (`.kiro/agents/*.json`): a Coordinator plus Discovery, Threat
-  Analysis, Remediation, Verification, and an independent Reviewer.
+  Analysis, Remediation, Verification, an independent Reviewer and the Learner.
 - **Skills** (`.kiro/skills/*/SKILL.md`): reusable procedures (npm inventory,
   OSV.dev scan, AI-component rules, findings schema, remediation, verification).
 - **Steering** (`.kiro/steering/*.md`): the governing security policies.
@@ -429,6 +448,7 @@ No repository source leaves the machine, only package name+version coordinates.
 | `supplaiguard-remediation` | Approval-gated fixes (scoped writes, denies secrets) | yes (gated) |
 | `supplaiguard-verification` | Re-runs checks; resolves findings only if the check clears | no (shell = OSV only) |
 | `supplaiguard-reviewer` | Independent post-task review on a **different model** | no (read-only) |
+| `supplaiguard-learner` | Reviews every merged learn report in CI and proposes rule or fixture changes as an issue | no (read-only, no shell) |
 
 ## Learn: what it does today
 
@@ -472,7 +492,11 @@ approve, and a finding is `resolved` only after verification re-checks it.
   deterministic scanner and blocks the commit on findings at or above `high` or on an incomplete scan. Together with
   `examples/consumer-full-loop.yml` (scan on PR open and on push, draft fix PR, learn PR after a merge) the loop runs from
   your machine to the merged pull request. See [Operations](docs/operations.md).
+- **Local fix branch** (full mode, `install.sh --git-hook --full-scan`): on findings the Remediation agent fixes a copy,
+  the fix gate and the scanner check it, and the hook commits it to a new local `supplaiguard/fix-<time>` branch. Nothing is pushed and your working tree is untouched.
 - **Kiro credits** used by each agent run are reported in the job summary and in fix PRs (`scanner/kiro_credits.py`).
+
+Kiro hooks in `.kiro/hooks/`:
 
 - `analyze-on-manifest-change.json`: re-runs analysis when
   `package.json`/`package-lock.json`/`mcp.json`/agent configs are saved.
@@ -482,7 +506,12 @@ approve, and a finding is `resolved` only after verification re-checks it.
   supplaiguard-reviewer`) to cross-check the work. Asks before running and is
   fail-safe (never blocks or discards completed work).
 
-## Demo repository
+## Demo repositories
+
+All demos are vulnerable on purpose. In `demo/`: `vulnerable-ai-app` (the regression corpus for the tests),
+`haunted-storyteller`, `crypt-keeper-mcp` and `seance-gateway`. Separately: the private Ledgerlight repository
+(the Playground shows counts only) and the public [Nightwatch Ops](https://github.com/Fabr1ce/nightwatch-ops).
+Fix PRs on the demos are merged to show the loop and then reverted by hand to restore the demo.
 
 `demo/vulnerable-ai-app/` is deterministic and seeds:
 
