@@ -32,6 +32,11 @@ deterministic tools miss.
 an optional Kiro fix on the demo projects, and shows the attack paths between agents, tools, MCP servers and
 dependencies. No login needed.
 
+<p align="center">
+  <img src="assets/attack_path.png" width="760" alt="Playground attack paths graph for a demo run. Four columns: entry point, agent, tool or MCP server or dependency, and what it allows. Repository content and the ghostwriter skill instructions lead to the ghostwriter Kiro agent, which reaches a shell with no command allow-list, file writes to any path, and the crypt-keeper and ghost-feed MCP servers. Those lead to impacts such as running any command, rewriting code and configs, overridden instructions, exposed secrets, tools running unprompted, running code from the web and data sent outside. The application code ships jinja2 3.1.2, which leads to a known CVE, fixed in 3.1.6. Paths Kiro's analysis named are in purple.">
+</p>
+<p align="center"><sub>Attack paths in the Playground: what an attacker controls, which agent acts on it, what that agent can reach, and what that allows. Paths in purple are the ones Kiro's analysis named.</sub></p>
+
 **The whole loop runs end to end.** A pre-commit hook blocks risky commits on your machine. GitHub Actions scans and
 triages every pull request and push. On findings, Kiro proposes a fix as a draft pull request. A person approves and
 merges it, a sanitized learn report comes back to this repository, and the Learner agent reviews every report and
@@ -332,8 +337,7 @@ jobs:
   Remediation agent edit a copy, checks the edit with `scanner/fix_gate.py`, re-scans the result and opens a **draft** PR on
   `supplaiguard/fix-<run id>`. It skips while a fix PR is open and for the push that merges one; major bumps need `allow-major`.
   Setup is in `examples/consumer-remediate.yml` and the full sequence is in [Operations](docs/operations.md). Runs live in
-  the private Ledgerlight demo (run 47030245464 opened its fix PR #1). The public
-  [Nightwatch Ops](https://github.com/Fabr1ce/nightwatch-ops) demo is set up for the same flow and starts once its secrets are added.
+  the private Ledgerlight demo (run 47030245464 opened its fix PR #1).
 - **Report a merged fix (opt-in).** When a fix PR (`supplaiguard/fix-*`) is approved and merged, the reusable
   `report-fix.yml` scans the repository before and after the merge and opens a PR on this repository with one
   sanitized JSON file under `evolution/reports/`: rule ids, severities, counts, outcome, scanner version and date.
@@ -510,7 +514,7 @@ Kiro hooks in `.kiro/hooks/`:
 
 All demos are vulnerable on purpose. In `demo/`: `vulnerable-ai-app` (the regression corpus for the tests),
 `haunted-storyteller`, `crypt-keeper-mcp` and `seance-gateway`. Separately: the private Ledgerlight repository
-(the Playground shows counts only) and the public [Nightwatch Ops](https://github.com/Fabr1ce/nightwatch-ops).
+(the Playground shows counts only).
 Fix PRs on the demos are merged to show the loop and then reverted by hand to restore the demo.
 
 `demo/vulnerable-ai-app/` is deterministic and seeds:
